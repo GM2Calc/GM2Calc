@@ -4,6 +4,7 @@
 
 #include "gm2calc/gm2_1loop.h"
 #include "gm2calc/gm2_2loop.h"
+#include "gm2calc/gm2_error.h"
 #include "gm2calc/gm2_uncertainty.h"
 #include "gm2calc/THDM.h"
 #include "gm2calc/SM.h"
@@ -29,6 +30,8 @@ void setup_SM(gm2calc::SM& cppsm, gm2calc_SM& csm)
    cppsm.set_md(2, 4.2);
    cppsm.set_ml(2, 1.8);
    cppsm.set_ckm_from_wolfenstein(0.8, 0.7, 0.6, 0.5);
+
+   gm2calc_sm_set_to_default(&csm);
 
    csm.alpha_em_0 = cppsm.get_alpha_em_0();
    csm.alpha_em_mz = cppsm.get_alpha_em_mz();
@@ -107,7 +110,10 @@ std::pair<gm2calc::THDM, gm2calc_THDM*> setup_mass_basis(gm2calc::thdm::Yukawa_t
    gm2calc_thdm_config_set_to_default(&cconfig);
 
    gm2calc_THDM* mc = nullptr;
-   gm2calc_thdm_new_with_mass_basis(&mc, &cbasis, &csm, &cconfig);
+   const gm2calc_error error = gm2calc_thdm_new_with_mass_basis(&mc, &cbasis, &csm, &cconfig);
+
+   REQUIRE_MESSAGE(error == gm2calc_NoError, gm2calc_error_str(error));
+   REQUIRE(mc != nullptr);
 
    return std::make_pair(gm2calc::THDM(basis, cppsm, cppconfig), mc);
 }
@@ -160,7 +166,10 @@ std::pair<gm2calc::THDM, gm2calc_THDM*> setup_gauge_basis(gm2calc::thdm::Yukawa_
    gm2calc_thdm_config_set_to_default(&cconfig);
 
    gm2calc_THDM* mc = nullptr;
-   gm2calc_thdm_new_with_gauge_basis(&mc, &cbasis, &csm, &cconfig);
+   const gm2calc_error error = gm2calc_thdm_new_with_gauge_basis(&mc, &cbasis, &csm, &cconfig);
+
+   REQUIRE_MESSAGE(error == gm2calc_NoError, gm2calc_error_str(error));
+   REQUIRE(mc != nullptr);
 
    return std::make_pair(gm2calc::THDM(basis, cppsm, cppconfig), mc);
 }
