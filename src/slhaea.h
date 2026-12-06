@@ -28,11 +28,7 @@
 #include <boost/algorithm/string/split.hpp>
 #include <boost/lexical_cast.hpp>
 
-#if __cplusplus <= 199711L
-#define MEM_FN std::mem_fun_ref
-#else
 #define MEM_FN std::mem_fn
-#endif
 
 namespace SLHAea {
 
