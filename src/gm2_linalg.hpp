@@ -30,6 +30,8 @@
 #include <Eigen/Eigenvalues>
 #include <unsupported/Eigen/MatrixFunctions>
 
+#include "gm2calc/gm2_error.hpp"
+
 namespace gm2calc {
 
 #define MAX_(i, j) (((i) > (j)) ? (i) : (j))
@@ -508,7 +510,7 @@ void diagonalize_symmetric_errbd
           };
        Zsqrt = Z.matrixFunction(sqrtfn).eval();
        if (!Zsqrt.isUnitary()) {
-          std::runtime_error("Zsqrt matrix must be unitary");
+          throw EPhysicalProblem("Zsqrt matrix must be unitary");
        }
     }
     *u *= Zsqrt;
