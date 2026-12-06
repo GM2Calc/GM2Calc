@@ -62,8 +62,8 @@ Contents
 Requirements
 ============
 
- * C++14 compatible compiler (g++ >= 5 or clang++ >= 3.4 or icpc >= 14.0.3)
- * C11 compatible compiler (gcc >= 4.6 or clang)
+ * C++17 compatible compiler (g++ >= 7 or clang++ >= 5 or icpc >= 19.0)
+ * C11 compatible compiler (gcc >= 4.7 or clang)
  * Boost (version 1.37.0 or higher) [http://www.boost.org]
  * Eigen 3 (version 3.1 or higher) [http://eigen.tuxfamily.org]
 
