@@ -288,3 +288,131 @@ TEST_CASE("test_Phi_f_S")
       }
    }
 }
+
+// Phi(x,y,z) for a small ratio x/z and y/z close to (but below) the
+// threshold 1 - 2*sqrt(x/z), where lambda^2(x/z,y/z) changes sign.
+// Reference values calculated with mpmath at 150 digits precision
+// from Eqs (68)-(70) of arxiv:1607.06292 .
+TEST_CASE("test_Phi_small_argument")
+{
+   const double eps = 1e-13;
+
+   struct Data { double x, y, z, phi; };
+
+   const Data data[] = {
+      { 1e-4  , 0.96 , 1  , 0.0068978360528041762 },
+      { 2.1e-4, 0.966, 1  , 0.0017562247361990283 },
+      { 3e-5  , 0.988, 1  , 0.00015430040210274179 },
+      { 1e-4  , 0.5  , 1  , 1.8849280156062942 },
+      { 1e-4  , 1    , 1.2, 0.20382051414475164 },
+      // THDM: Phi(xH, xHp, cw2) with mH = 6000, mH+ = 5900 GeV
+      { 4329.4320693126267, 4186.3202870214593, 0.77698677467321657, 9.0309648795194332 },
+      // THDM: Phi(xH, xHp, cw2) with mH = 8000, mH+ = 7900 GeV
+      { 7696.7681232224474, 7505.5515401611397, 0.77698677467321657, 9.5243020341005778 },
+   };
+
+   for (const auto& d: data) {
+      INFO("x = " << d.x << ", y = " << d.y << ", z = " << d.z);
+      CHECK_CLOSE(gm2calc::Phi(d.x, d.y, d.z), d.phi, eps);
+      // Phi is symmetric in its arguments
+      CHECK_CLOSE(gm2calc::Phi(d.z, d.x, d.y), d.phi, eps);
+      CHECK_CLOSE(gm2calc::Phi(d.y, d.z, d.x), d.phi, eps);
+   }
+}
+
+// Fa(x,y) and Fb(x,y) for x ~ y ~ 1, where x != y
+// Reference values calculated with mpmath at 150 digits precision
+TEST_CASE("test_Fa_Fb_near_degenerate")
+{
+   const double eps = 1e-13;
+
+   struct Data { double x, y, fa, fb; };
+
+   const Data data[] = {
+      { 1.005, 1.00500999, 0.24801045573881145, 0.082835326946938484 },
+      { 0.991, 0.99100999, 0.25363887707114651, 0.084240994748171571 },
+      { 1.009, 1.00900999, 0.24643813377673284, 0.082440873865616637 },
+      { 1    , 1.0000099 , 0.24999802001633486, 0.08333283833660031  },
+   };
+
+   for (const auto& d: data) {
+      INFO("x = " << d.x << ", y = " << d.y);
+      CHECK_CLOSE(gm2calc::Fa(d.x, d.y), d.fa, eps);
+      CHECK_CLOSE(gm2calc::Fa(d.y, d.x), d.fa, eps);
+      CHECK_CLOSE(gm2calc::Fb(d.x, d.y), d.fb, eps);
+      CHECK_CLOSE(gm2calc::Fb(d.y, d.x), d.fb, eps);
+   }
+}
+
+TEST_CASE("test_zero_arguments")
+{
+   const double eps = 1e-15;
+
+   // Fb(0,y) = (1/2 - G4(y))/y is finite
+   CHECK_CLOSE(gm2calc::Fb(0.0, 1.0), 1.0/3, eps);
+   CHECK_CLOSE(gm2calc::Fb(0.0, 2.0), 0.19314718055994531, eps);
+   CHECK_CLOSE(gm2calc::Fb(0.5, 0.0), 0.54517744447956248, eps);
+   CHECK_CLOSE(gm2calc::G4(0.0), 0.5, eps);
+
+   // Fa(0,y) and F3C(0) diverge logarithmically
+   CHECK(std::isinf(gm2calc::Fa(0.0, 1.0)));
+   CHECK(gm2calc::F3C(0.0) == -std::numeric_limits<double>::infinity());
+
+   // F2C(x) and F4C(x) diverge logarithmically for x -> 0, but where
+   // x can vanish they are multiplied by a factor ~ sqrt(x), so 0 is
+   // returned
+   CHECK(gm2calc::F2C(0.0) == 0.0);
+   CHECK(gm2calc::F4C(0.0) == 0.0);
+}
+
+// f_CSl(z) and FCWl(x,y) for large arguments
+// Reference values calculated with mpmath at 150 digits precision
+TEST_CASE("test_f_CSl_FCWl_large_argument")
+{
+   const double eps = 1e-13;
+
+   struct Data { double z, fCSl, FCWl_zz, FCWl_zz101; };
+
+   const Data data[] = {
+      { 20 , 15.653535611835647, -0.49839125652366642, -0.49912276102069208 },
+      { 1e3, 751.29080606090069, -1.1246810047553486 , -1.1255038683211525  },
+      { 1e4, 7501.6740272363296, -1.5074338594384288 , -1.5082609938520745  },
+      { 1e5, 75002.057719879993, -1.8910624603230362 , -1.8918901919800776  },
+   };
+
+   for (const auto& d: data) {
+      INFO("z = " << d.z);
+      CHECK_CLOSE(gm2calc::f_CSl(d.z), d.fCSl, eps);
+      CHECK_CLOSE(gm2calc::FCWl(d.z, d.z), d.FCWl_zz, eps);
+      CHECK_CLOSE(gm2calc::FCWl(d.z, 1.01*d.z), d.FCWl_zz101, eps);
+   }
+
+   // continuity at the switch to the series representation
+   const double z0 = 10;
+   CHECK_CLOSE(gm2calc::f_CSl(z0*(1 - 1e-12)), gm2calc::f_CSl(z0*(1 + 1e-12)), 1e-11);
+   CHECK_CLOSE(gm2calc::FCWl(z0*(1 - 1e-12), z0*(1 - 1e-12)),
+               gm2calc::FCWl(z0*(1 + 1e-12), z0*(1 + 1e-12)), 1e-11);
+}
+
+// FCWu and FCWd for xu ~ yu (and xd ~ yd), i.e. M_H+ ~ M_W
+// Reference values calculated with mpmath at 150 digits precision
+TEST_CASE("test_FCWu_FCWd_degenerate")
+{
+   const double eps = 1e-10;
+   const double qu = 2./3, qd = -1./3;
+
+   struct Data { double xu, xd, yu, yd, fu, fd; };
+
+   const Data data[] = {
+      { 0.3 , 0.1 , 0.3                   , 0.1                    , -0.3472504917017492 , 0.0062580822476632404 },
+      { 0.3 , 0.1 , 0.29998500074996250187, 0.099995000249987500625, -0.34724622243923875, 0.0062579867006913732 },
+      { 2   , 0.5 , 2                     , 0.5                    , -0.77166834966612927, 0.012218562193058053  },
+      { 0.04, 1e-4, 0.04                  , 1e-4                   , -0.11046992803429144, 1.0501674251385031e-5 },
+   };
+
+   for (const auto& d: data) {
+      INFO("xu = " << d.xu << ", xd = " << d.xd << ", yu = " << d.yu << ", yd = " << d.yd);
+      CHECK_CLOSE(gm2calc::FCWu(d.xu, d.xd, d.yu, d.yd, qu, qd), d.fu, eps);
+      CHECK_CLOSE(gm2calc::FCWd(d.xu, d.xd, d.yu, d.yd, qu, qd), d.fd, eps);
+   }
+}

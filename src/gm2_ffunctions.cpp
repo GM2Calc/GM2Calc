@@ -30,22 +30,6 @@ namespace gm2calc {
 
 namespace {
    constexpr double eps = 10.0*std::numeric_limits<double>::epsilon();
-   const double qdrt_eps = std::pow(eps, 0.25);
-
-   /// shift values symmetrically away from equality, if they are close
-   void shift(double& x, double& y, double rel_diff) noexcept
-   {
-      if (is_equal_rel(x, y, rel_diff)) {
-         const double mid = 0.5*std::abs(y + x);
-         if (x < y) {
-            x = (1 - rel_diff)*mid;
-            y = (1 + rel_diff)*mid;
-         } else {
-            x = (1 + rel_diff)*mid;
-            y = (1 - rel_diff)*mid;
-         }
-      }
-   }
 
    void sort(double& x, double& y) noexcept
    {
@@ -86,40 +70,19 @@ namespace {
       return sqr(1 - u - v) - 4*u*v;
    }
 
-   /// expansion of (1 - lambda + u - v)/2 for u ~ v ~ 0 up to including O(u^3 v^3)
-   double l00(double u, double v) noexcept
-   {
-      return v*(1 + u*(1 + u*(1 + u)) + v*(u*(1 + u*(3 + 6*u)) + u*(1 + u*(6 + 20*u))*v));
-   }
-
-   /// expansion of (1 - lambda + u - v)/2 for u ~ 0 and v < 1 up to including O(u^3 v^3)
-   double l0v(double u, double v) noexcept
-   {
-      const double a = 1 - v;
-      const double a2 = a*a;
-      const double a3 = a2*a;
-      return u*(0.5*(1 + (1 + v)/a) + u*(v + u*v*(1 + v)/a2)/a3);
-   }
-
-   /// expansion of (1 - lambda - u + v)/2 for u ~ 0 and v < 1 up to including O(u^3 v^3)
-   double lv0(double u, double v) noexcept
-   {
-      const double a = 1 - v;
-      const double a2 = a*a;
-      const double a3 = a2*a;
-      return v + u*(0.5*(-1 + (1 + v)/a) + u*(v + u*v*(1 + v)/a2)/a3);
-   }
-
-   /// returns tuple (0.5*(1 - lambda + u - v), 0.5*(1 - lambda - u + v))
+   /**
+    * Returns (x, y) = (0.5*(1 - lambda + u - v), 0.5*(1 - lambda - u + v))
+    * for u <= 1, v <= 1, lambda^2(u,v) > 0.
+    *
+    * Uses (1 + u - v - lambda)*(1 + u - v + lambda) = 4*u and
+    * (1 - u + v - lambda)*(1 - u + v + lambda) = 4*v to avoid the
+    * cancellation in the numerators for small u or v.  The
+    * denominators are positive for u <= 1 and v <= 1.
+    */
    std::tuple<double,double> luv(double lambda, double u, double v) noexcept
    {
-      if (v < qdrt_eps) {
-         return std::make_tuple(l00(u, v), l00(v, u));
-      } else if (u < qdrt_eps) {
-         return std::make_tuple(l0v(u, v), lv0(u, v));
-      }
-      return std::make_tuple(0.5*(1 - lambda + u - v),
-                             0.5*(1 - lambda - u + v));
+      return std::make_tuple(2*u/(1 + u - v + lambda),
+                              2*v/(1 - u + v + lambda));
    }
 
    /// u < 1 && v < 1, lambda^2(u,v) > 0; note: phi_pos(u,v) = phi_pos(v,u)
@@ -133,7 +96,8 @@ namespace {
       const auto lambda = std::sqrt(lambda_2(u,v));
 
       if (is_equal_rel(u, v, eps)) {
-         const double x = u < qdrt_eps ? u*(1 + u*(1 + u*(2 + 5*u))) : 0.5*(1 - lambda);
+         // x = (1 - lambda)/2, computed w/o cancellation
+         const double x = 2*u/(1 + lambda);
 
          return (- sqr(std::log(u)) + 2*sqr(std::log(x))
                  - 4*dilog(x) + pi23)/lambda;
@@ -699,6 +663,64 @@ double f_sferm(double z) noexcept {
    return 0.5*z*(2 + std::log(z) - f_PS(z));
 }
 
+namespace {
+
+/**
+ * Returns T(z) = f_CSl(z)/z - 3/4 for z > 1, using the convergent
+ * series
+ *
+ * T(z) = sum_{n>=1} z^(-n) [log(z)/((n+1)(n+2)) + (2n+3)/((n+1)^2 (n+2)^2)]
+ *
+ * which avoids the large cancellations in Eq (60), arxiv:1607.06292,
+ * for large z.
+ */
+double f_CSl_tail(double z) noexcept
+{
+   const double t = 1/z;
+   const double lz = std::log(z);
+   double tn = 1, sum = 0;
+
+   for (int n = 1; n <= 200; n++) {
+      tn *= t;
+      const double n1 = n + 1, n2 = n + 2;
+      const double term = tn*(lz/(n1*n2) + (2*n + 3)/sqr(n1*n2));
+      sum += term;
+      if (std::abs(term) <= std::numeric_limits<double>::epsilon()*std::abs(sum)) {
+         break;
+      }
+   }
+
+   return sum;
+}
+
+/**
+ * Returns z^2 T'(z) = z f_CSl'(z) - f_CSl(z) = lim_{y->z} FCWl(z,y)
+ * for z > 1, see f_CSl_tail().
+ */
+double f_CSl_deg(double z) noexcept
+{
+   const double t = 1/z;
+   const double lz = std::log(z);
+   double tn = z, sum = 0;
+
+   for (int n = 1; n <= 200; n++) {
+      tn *= t; // z^(1-n)
+      const double n1 = n + 1, n2 = n + 2;
+      const double term = tn*((1 - n*lz)/(n1*n2) - n*(2*n + 3)/sqr(n1*n2));
+      sum += term;
+      if (std::abs(term) <= std::numeric_limits<double>::epsilon()*std::abs(sum)) {
+         break;
+      }
+   }
+
+   return sum;
+}
+
+/// above this value the series f_CSl_tail() and f_CSl_deg() are used
+constexpr double f_CSl_large_z = 10;
+
+} // anonymous namespace
+
 /**
  * Calculates Barr-Zee 2-loop function for diagram with lepton loop
  * and charged Higgs and W boson mediators, Eq (60), arxiv:1607.06292,
@@ -710,6 +732,10 @@ double f_CSl(double z) noexcept {
       return std::numeric_limits<double>::quiet_NaN();
    } else if (z == 0) {
       return 0.0;
+   }
+
+   if (z > f_CSl_large_z) {
+      return z*(0.75 + f_CSl_tail(z));
    }
 
    constexpr double pi26 = 1.6449340668482264;
@@ -917,13 +943,57 @@ double FCWl(double x, double y) noexcept
    if (x == 0 || y == 0) {
       return 0;
    } else if (std::abs(1 - x/y) < eps) {
+      if (x > f_CSl_large_z) {
+         return f_CSl_deg(x);
+      }
       const double pi26 = 1.6449340668482264;
       return -f_CSl(x) + x*(-0.5 + x*(3 + (3*x - 2)*(dilog(1 - 1/x) - pi26))
          + (3*x - 0.5)*std::log(x));
    }
 
+   if (x > f_CSl_large_z) {
+      // avoid cancellation of the leading terms 3/4*x*y
+      return x*y*(f_CSl_tail(x) - f_CSl_tail(y))/(x - y);
+   }
+
    return (y*f_CSl(x) - x*f_CSl(y))/(x - y);
 }
+
+namespace {
+
+/**
+ * Evaluates the symmetric function F(xu, xd, yu, yd) = F(yu, yd, xu, xd)
+ * for (xu, xd) ~ (yu, yd), where xd/xu = yd/yu.  The function f
+ * implements the difference quotient representation of F, which is
+ * numerically unstable for xu ~ yu.
+ *
+ * Along xu = mu*(1 + r), yu = mu*(1 - r), xd = md*(1 + r),
+ * yd = md*(1 - r) the function F is even in r, F = F0 + c*r^2 + O(r^4).
+ * F0 and c are determined from two evaluations at r = r1 and r = r2,
+ * where the difference quotient is numerically stable.
+ */
+template <class Fn>
+double symmetric_limit(Fn f, double xu, double xd, double yu, double yd) noexcept
+{
+   const double mu = 0.5*(xu + yu);
+   const double md = 0.5*(xd + yd);
+   const double r0 = 0.5*(xu - yu)/mu;
+   const double r1 = 2e-3, r2 = 1e-3;
+
+   const auto H = [&] (double r) {
+      return f(mu*(1 + r), md*(1 + r), mu*(1 - r), md*(1 - r));
+   };
+
+   const double h1 = H(r1), h2 = H(r2);
+   const double c = (h1 - h2)/(r1*r1 - r2*r2);
+
+   return h2 + c*(r0*r0 - r2*r2);
+}
+
+/// relative difference below which symmetric_limit() is used
+constexpr double FCW_eps = 1e-4;
+
+} // anonymous namespace
 
 /**
  * Barr-Zee 2-loop function with up-type quark loop and charge scalar
@@ -943,15 +1013,16 @@ double FCWu(double xu, double xd, double yu, double yd, double qu, double qd) no
       return std::numeric_limits<double>::quiet_NaN();
    }
 
-   constexpr double eps = 1e-8;
+   const auto F = [qu, qd] (double xu, double xd, double yu, double yd) {
+      return (yu*f_CSu(xu, xd, qu, qd) - xu*f_CSu(yu, yd, qu, qd))/(xu - yu);
+   };
 
-   // Note: xd == yd  <=>  xu == yu, per definition
-   if (std::abs(1 - xu/yu) < eps) {
-      shift(xu, yu, eps);
-      shift(xd, yd, eps);
+   // Note: xd/xu == yd/yu, per definition
+   if (std::abs(1 - xu/yu) < FCW_eps) {
+      return symmetric_limit(F, xu, xd, yu, yd);
    }
 
-   return (yu*f_CSu(xu, xd, qu, qd) - xu*f_CSu(yu, yd, qu, qd))/(xu - yu);
+   return F(xu, xd, yu, yd);
 }
 
 /**
@@ -972,15 +1043,16 @@ double FCWd(double xu, double xd, double yu, double yd, double qu, double qd) no
       return std::numeric_limits<double>::quiet_NaN();
    }
 
-   constexpr double eps = 1e-8;
+   const auto F = [qu, qd] (double xu, double xd, double yu, double yd) {
+      return (yd*f_CSd(xu, xd, qu, qd) - xd*f_CSd(yu, yd, qu, qd))/(xd - yd);
+   };
 
-   // Note: xd == yd  <=>  xu == yu, per definition
-   if (std::abs(1 - xu/yu) < eps) {
-      shift(xu, yu, eps);
-      shift(xd, yd, eps);
+   // Note: xd/xu == yd/yu, per definition
+   if (std::abs(1 - xu/yu) < FCW_eps) {
+      return symmetric_limit(F, xu, xd, yu, yd);
    }
 
-   return (yd*f_CSd(xu, xd, qu, qd) - xd*f_CSd(yu, yd, qu, qd))/(xd - yd);
+   return F(xu, xd, yu, yd);
 }
 
 /**
