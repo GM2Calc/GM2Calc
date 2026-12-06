@@ -35,3 +35,32 @@ jobs:
       run: ctest -C ${{ env.BUILD_TYPE }}
       env:
         CTEST_OUTPUT_ON_FAILURE: 1
+
+  sanitizers:
+    # Debug keeps Eigen's assertions (e.g. the unaligned array assert)
+    # enabled; -mavx2 forces the strictest (32-byte) Eigen alignment.
+    name: sanitizers (ASan + UBSan, AVX2)
+    runs-on: ubuntu-latest
+
+    env:
+      BUILD_TYPE: Debug
+      CC: gcc
+      CXX: g++
+      CFLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -mavx2
+      CXXFLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -mavx2
+      LDFLAGS: -fsanitize=address,undefined
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: install dependencies
+      run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libboost-dev
+    - name: cmake
+      run: cmake . -DENABLE_MATHEMATICA=OFF -DENABLE_PYTHON=OFF -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+    - name: cmake build
+      run: cmake --build . --config ${{ env.BUILD_TYPE }} --parallel
+    - name: ctest
+      run: ctest -C ${{ env.BUILD_TYPE }}
+      env:
+        CTEST_OUTPUT_ON_FAILURE: 1
