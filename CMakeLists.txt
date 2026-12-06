@@ -33,6 +33,12 @@ file(
   REGEX "^#define[ \t]+GM2CALC_VERSION[ \t]+\"([0-9.]+)\"$")
 string(REGEX REPLACE "^#define[ \t]+GM2CALC_VERSION[ \t]+\"([0-9.]+)\"$" "\\1" GM2Calc_VERSION "${_gm2calc_version_line}")
 
+# CMake >= 3.30: use BoostConfig.cmake provided by Boost (>= 1.70)
+# instead of the removed FindBoost module
+if(POLICY CMP0167)
+  cmake_policy(SET CMP0167 NEW)
+endif()
+
 find_package(Boost 1.37.0 REQUIRED)
 find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 

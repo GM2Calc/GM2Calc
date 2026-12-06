@@ -64,7 +64,7 @@ Requirements
 
  * C++17 compatible compiler (g++ >= 7 or clang++ >= 5 or icpc >= 19.0)
  * C11 compatible compiler (gcc >= 4.7 or clang)
- * Boost (version 1.37.0 or higher) [http://www.boost.org]
+ * Boost (version 1.37.0 or higher; 1.70.0 or higher with CMake >= 3.30) [https://www.boost.org]
  * Eigen 3 (version 3.3 or higher) [https://eigen.tuxfamily.org]
 
 Optional:
