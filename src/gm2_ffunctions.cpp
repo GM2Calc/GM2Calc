@@ -240,6 +240,10 @@ double F1C(double x) noexcept {
 }
 
 double F2C(double x) noexcept {
+   // Note: F2C(x) diverges logarithmically for x -> 0.  Where x can
+   // be zero, the callers multiply F2C(x) by a factor proportional to
+   // sqrt(x) (a fermion mass), so that the product vanishes for
+   // x -> 0.  For this reason 0 is returned for x == 0.
    if (is_zero(x, eps)) {
       return 0.0;
    }
@@ -255,6 +259,11 @@ double F2C(double x) noexcept {
 }
 
 double F3C(double x) noexcept {
+   // F3C(x) diverges logarithmically for x -> 0
+   if (is_zero(x, eps)) {
+      return -std::numeric_limits<double>::infinity();
+   }
+
    const double d = x - 1.0;
 
    if (is_equal_rel(x, 1.0, 0.03)) {
@@ -279,6 +288,10 @@ double F3C(double x) noexcept {
 }
 
 double F4C(double x) noexcept {
+   // Note: F4C(x) diverges logarithmically for x -> 0.  Where x can
+   // be zero, the callers multiply F4C(x) by a factor proportional to
+   // sqrt(x) (a fermion mass), so that the product vanishes for
+   // x -> 0.  For this reason 0 is returned for x == 0.
    if (is_zero(x, eps)) {
       return 0.0;
    }
@@ -503,6 +516,10 @@ double G3(double x) noexcept {
 }
 
 double G4(double x) noexcept {
+   if (x == 0) {
+      return 0.5; // avoid 0*log(0)
+   }
+
    if (is_equal_rel(x, 1.0, 1e-2)) {
       const double d = x - 1;
       return 1.0/6 + d*(-1.0/12 + d*(0.05 + d*(-1.0/30 + d*(1.0/42
