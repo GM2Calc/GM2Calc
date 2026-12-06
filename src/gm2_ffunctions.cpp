@@ -405,8 +405,13 @@ double Fb11(double x, double y) noexcept {
 /// expansion of Fb(x,y) around y ~ x, x != 0
 double Fbx(double x, double y) noexcept {
    if (is_equal_rel(x, 1.0, 1e-2)) {
-      const double d = x - 1;
-      return 1.0/12 + d*(-0.1 + d*(0.1 + d*(-2.0/21 + d*(5.0/56 + d*(-1.0/12 + d*(7.0/90 - 4.0/55*d))))));
+      // Fb(m + h, m - h) = -G4'(m) - G4'''(m)*h^2/6 + O(h^4)
+      // with m = (x + y)/2, h = (y - x)/2, d = m - 1 and
+      // G4'''(m) = -1/5 + 4/7*d - 15/14*d^2 + O(d^3)
+      const double h = 0.5*(y - x);
+      const double d = 0.5*(x + y) - 1;
+      return 1.0/12 + d*(-0.1 + d*(0.1 + d*(-2.0/21 + d*(5.0/56 + d*(-1.0/12 + d*(7.0/90 - 4.0/55*d))))))
+         + h*h*(1.0/30 + d*(-2.0/21 + 5.0/28*d));
    }
 
    const double x1 = x - 1.0;
@@ -462,8 +467,13 @@ double Fa11(double x, double y) noexcept {
 /// expansion of Fa(x,y) around y ~ x, x != 0
 double Fax(double x, double y) noexcept {
    if (is_equal_rel(x, 1.0, 1e-2)) {
-      const double d = x - 1;
-      return 0.25 + d*(-0.4 + d*(0.5 + d*(-4.0/7 + d*(5.0/8 + d*(-2./3 + d*(0.7 - 8.0/11*d))))));
+      // Fa(m + h, m - h) = -G3'(m) - G3'''(m)*h^2/6 + O(h^4)
+      // with m = (x + y)/2, h = (y - x)/2, d = m - 1 and
+      // G3'''(m) = -1 + 24/7*d - 15/2*d^2 + O(d^3)
+      const double h = 0.5*(y - x);
+      const double d = 0.5*(x + y) - 1;
+      return 0.25 + d*(-0.4 + d*(0.5 + d*(-4.0/7 + d*(5.0/8 + d*(-2./3 + d*(0.7 - 8.0/11*d))))))
+         + h*h*(1.0/6 + d*(-4.0/7 + 1.25*d));
    }
 
    const double x1 = x - 1.0;
