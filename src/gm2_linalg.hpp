@@ -926,15 +926,8 @@ void reorder_diagonalize_symmetric_errbd
     p.setIdentity();
     std::sort(p.indices().data(), p.indices().data() + p.indices().size(),
               [&s] (int i, int j) { return s[i] < s[j]; });
-#if EIGEN_VERSION_AT_LEAST(3,1,4)
     s.matrix().transpose() *= p;
     if (u_errbd) { u_errbd->matrix().transpose() *= p; }
-#else
-    Eigen::Map<Eigen::Matrix<Real, N, 1> >(s.data()).transpose() *= p;
-    if (u_errbd) {
-        Eigen::Map<Eigen::Matrix<Real, N, 1>>(u_errbd->data()).transpose() *= p;
-    }
-#endif
     if (u) { *u *= p; }
 }
 
@@ -1389,15 +1382,8 @@ void fs_diagonalize_hermitian_errbd
     p.setIdentity();
     std::sort(p.indices().data(), p.indices().data() + p.indices().size(),
               [&w] (int i, int j) { return std::abs(w[i]) < std::abs(w[j]); });
-#if EIGEN_VERSION_AT_LEAST(3,1,4)
     w.matrix().transpose() *= p;
     if (z_errbd) { z_errbd->matrix().transpose() *= p; }
-#else
-    Eigen::Map<Eigen::Matrix<Real, N, 1> >(w.data()).transpose() *= p;
-    if (z_errbd) {
-        Eigen::Map<Eigen::Matrix<Real, N, 1>>(z_errbd->data()).transpose() *= p;
-    }
-#endif
     if (z) { *z = (*z * p).adjoint().eval(); }
 }
 

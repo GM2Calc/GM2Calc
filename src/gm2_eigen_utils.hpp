@@ -151,11 +151,7 @@ void reorder_vector(
    std::sort(p.indices().data(), p.indices().data() + p.indices().size(),
              [&v2] (int i, int j) { return std::abs(v2[i]) < std::abs(v2[j]); });
 
-#if EIGEN_VERSION_AT_LEAST(3,1,4)
    v.matrix().transpose() *= p.inverse();
-#else
-   Eigen::Map<Eigen::Matrix<Real,N,1> >(v.data()).transpose() *= p.inverse();
-#endif
 }
 
 /**
