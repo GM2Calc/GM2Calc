@@ -59,7 +59,7 @@ jobs:
     - name: cmake
       run: cmake . -DENABLE_MATHEMATICA=OFF -DENABLE_PYTHON=OFF -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
     - name: cmake build
-      run: cmake --build . --config ${{ env.BUILD_TYPE }} --parallel
+      run: cmake --build . --config ${{ env.BUILD_TYPE }} --parallel 2
     - name: ctest
       run: ctest -C ${{ env.BUILD_TYPE }}
       env:
