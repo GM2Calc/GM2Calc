@@ -65,12 +65,13 @@ Requirements
  * C++17 compatible compiler (g++ >= 7 or clang++ >= 5 or icpc >= 19.0)
  * C11 compatible compiler (gcc >= 4.7 or clang)
  * Boost (version 1.37.0 or higher) [http://www.boost.org]
- * Eigen 3 (version 3.1 or higher) [http://eigen.tuxfamily.org]
+ * Eigen 3 (version 3.3 or higher) [https://eigen.tuxfamily.org]
 
 Optional:
 
  * Mathematica (version 9.0 or higher) [https://www.wolfram.com/mathematica/]
- * Python (version 2 or 3)
+ * Python 3 with the `cppyy` package (installed automatically into a
+   virtual environment during the build)
 
 
 Building GM2Calc
@@ -104,7 +105,7 @@ The GM2Calc executable can then be found in `bin/gm2calc.x` and the
 GM2Calc library can be found in the `lib/` directory.  The used
 compiler and package paths can be passed as arguments to cmake.
 
-**Example:** manually specifing the dependencies:
+**Example:** manually specifying the dependencies:
 
     cmake \
        -DCMAKE_CXX_COMPILER=icpc \
@@ -171,7 +172,7 @@ From within Mathematica
 -----------------------
 
 When Mathematica is installed, a MathLink executable for GM2Calc is
-build, which allows one to run GM2Calc from within Mathematica.  The
+built, which allows one to run GM2Calc from within Mathematica.  The
 MathLink executable can be found in `bin/gm2calc.mx`.  This executable
 can be installed in Mathematica by calling
 
@@ -192,19 +193,24 @@ different input parameters.
 From within Python
 ------------------
 
-When a valid Python installation is detected, GM2Calc, will attempt to
-create `example_*.py` files in `build/bin/`.  Either Python 2 or 3 can
-be used, and the Python package `cppyy` is required.  See the
+When GM2Calc is built as a shared library (cmake option
+`-DBUILD_SHARED_LIBS=ON`) and Python 3 is found, cmake creates a
+Python virtual environment in `build/gm2calc-venv/`, installs the
+Python package `cppyy` into it and creates the example scripts
+`example_*.py` in `build/bin/`.  See the
 [`cppyy` installation instructions](https://cppyy.readthedocs.io/en/latest/installation.html)
-for further details.  In `examples/example_slha.py` (MSSM),
-`examples/example_gm2calc.py` (MSSM) and `examples/example_thdm.py`
-(THDM) examples with different input parameters can be found.
+for further details.  The example scripts are generated from
+`examples/example_slha.py.in` (MSSM), `examples/example_gm2calc.py.in`
+(MSSM) and `examples/example_thdm.py.in` (THDM), which illustrate the
+usage with different input parameters.
 
-**Example:**
+**Example:** (run from within the `build/` directory)
 
-    python bin/example_slha.py
-    python bin/example_gm2calc.py
-    python bin/example_thdm.py
+    cmake -DBUILD_SHARED_LIBS=ON ..
+    cmake --build .
+    gm2calc-venv/bin/python bin/example_slha.py
+    gm2calc-venv/bin/python bin/example_gm2calc.py
+    gm2calc-venv/bin/python bin/example_thdm.py
 
 
 Input parameters
@@ -262,6 +268,10 @@ then the input parameters are read from the following blocks:
             1     4.89499929e+02      # mu(Q) MSSM DR-bar   [initial guess]
             2     3.93371545e+01      # tan(beta)(Q) MSSM DR-bar Feynman gauge [1L]
 
+   Note: The entries `HMIX[3]` (vev) and `HMIX[4]` (m_A^2) are read,
+   but are irrelevant, because the vev and BMu are re-calculated from
+   the W and Z pole masses and the CP-odd Higgs pole mass `MASS[36]`.
+
  * `AU`, `AD`, `AE`: soft-breaking trilinear couplings at the
    renormalization scale Q, which has been read from the `HMIX` block
 
@@ -300,6 +310,16 @@ then the input parameters are read from the following blocks:
            47     7.00000000e+03      # mdR(Q)             [2L]
            48     7.00000000e+03      # msR(Q)             [2L]
            49     7.00000000e+03      # mbR(Q)             [2L]
+
+   Note: The entries `MSOFT[21]` (m_Hd^2) and `MSOFT[22]` (m_Hu^2)
+   are read, but are irrelevant, because they are re-calculated from
+   the electroweak symmetry breaking conditions.
+
+ * `NMIX` (optional): neutralino mixing matrix.  If given, it is used
+   to identify the bino-like neutralino.
+
+ * `SMUMIX` (optional): smuon mixing matrix.  It is read, but is
+   irrelevant, because it is re-calculated.
 
  * `GM2CalcInput`: α_em(MZ), α_em(0) in the Thomson limit
 
@@ -405,8 +425,29 @@ example as
 
     bin/gm2calc.x --thdm-input-file=../input/example.thdm
 
-then the input parameters are read from different blocks, depending on
-the input basis.
+then the Standard Model input parameters are read from the following
+blocks:
+
+ * `SMINPUTS`: α_em(MZ)^(-1), α_s(MZ), Standard Model fermion masses,
+   W and Z pole masses.
+
+ * `MASS`: W pole mass.  If the W pole mass is given in `MASS[24]`,
+   then this value will be used instead of the W pole mass given in
+   `SMINPUTS[9]`.
+
+ * `GM2CalcInput`: Standard Model Higgs boson mass (entry `33`).
+
+ * `VCKMIN`: CKM matrix in the Wolfenstein parametrization (entries
+   `1` = λ, `2` = A, `3` = ρ-bar, `4` = η-bar).
+
+The THDM-specific input parameters are read from different blocks,
+depending on the input basis.  GM2Calc uses the mass basis if at least
+one of `MASS[25]`, `MASS[35]`, `MASS[36]`, `MASS[37]` or `MINPAR[20]`
+is set to a non-zero value and all of λ\_{1,...,5} (`MINPAR[11]`, ...,
+`MINPAR[15]`) are zero.  GM2Calc uses the gauge basis if all of
+`MASS[25]`, `MASS[35]`, `MASS[36]`, `MASS[37]` and `MINPAR[20]` are
+zero and at least one of λ\_{1,...,5} is non-zero.  Otherwise, an
+error is reported.
 
 ### Gauge basis
 
@@ -509,15 +550,15 @@ to customize the calculation and the output.  The `GM2CalcConfig`
 block entries are summarized in the following table and are described
 below:
 
-| Entry    | Description           | Possible values | Defaul value                              |
-|----------|-----------------------|-----------------|-------------------------------------------|
-| 0        | output format         | `0`, ..., `4`   | `4` for SLHA input, `1` for GM2Calc input |
-| 1        | loop order            | `0`, `1`, `2`   | `2`                                       |
-| 2        | tan(beta) resummation | `0`, `1`        | `1`                                       |
-| 3        | force output          | `0`, `1`        | `0`                                       |
-| 4        | verboe output         | `0`, `1`        | `0`                                       |
-| 5        | estimate uncertainty  | `0`, `1`        | `0`                                       |
-| 6        | running parameters    | `0`, `1`        | `1`                                       |
+| Entry | Description           | Possible values | Default value                                      |
+| ----- | --------------------- | --------------- | -------------------------------------------------- |
+| 0     | output format         | `0`, ..., `4`   | `4` for SLHA and THDM input, `1` for GM2Calc input |
+| 1     | loop order            | `0`, `1`, `2`   | `2`                                                |
+| 2     | tan(beta) resummation | `0`, `1`        | `1`                                                |
+| 3     | force output          | `0`, `1`        | `0`                                                |
+| 4     | verbose output        | `0`, `1`        | `0`                                                |
+| 5     | estimate uncertainty  | `0`, `1`        | `0`                                                |
+| 6     | running parameters    | `0`, `1`        | `1`                                                |
 
 Description:
 
@@ -536,8 +577,8 @@ Description:
    We recommend to use `1`.
 
  * `GM2CalcConfig[3]`: force output even if physical problem has
-   occured (`0` or `1`).  **WARNING**: The result might not be trusted
-   if a problem has occured!  We recommend to use `0`.
+   occurred (`0` or `1`).  **WARNING**: The result might not be trusted
+   if a problem has occurred!  We recommend to use `0`.
 
  * `GM2CalcConfig[4]`: disable/enable verbose output (`0` or `1`).
    We recommend to use `0` by default, and `1` only for debugging.
@@ -619,16 +660,16 @@ After the GM2Calc MathLink executable has been loaded by
 e.g. `Install["bin/gm2calc.mx"]`, the following functions are
 available:
 
-| Function                | Description                                                           |
-| ----------------------- | --------------------------------------------------------------------- |
-| GM2CalcSetFlags         | Sets configuration flags for the calculation                          |
-| GM2CalcGetFlags         | Returns currently set configuration flags                             |
-| GM2CalcSetSMParameters  | Sets Standard Model parameters                                        |
-| GM2CalcGetSMParameters  | Returns currently set Standard Model parameters                       |
-| GM2CalcAmuSLHAScheme    | Calculates `a_mu`, in the MSSM with SLHA input parameters             |
-| GM2CalcAmuGM2CalcScheme | Calculates `a_mu`, in the MSSM with GM2Calc-specific input parameters |
-| GM2CalcAmuTHDMGaugeBasis| Calculates `a_mu`, in the THDM with gauge basis input parameters      |
-| GM2CalcAmuTHDMMassBasis | Calculates `a_mu`, in the THDM with mass basis input parameters       |
+| Function                 | Description                                                           |
+| ------------------------ | --------------------------------------------------------------------- |
+| GM2CalcSetFlags          | Sets configuration flags for the calculation                          |
+| GM2CalcGetFlags          | Returns currently set configuration flags                             |
+| GM2CalcSetSMParameters   | Sets Standard Model parameters                                        |
+| GM2CalcGetSMParameters   | Returns currently set Standard Model parameters                       |
+| GM2CalcAmuSLHAScheme     | Calculates `a_mu`, in the MSSM with SLHA input parameters             |
+| GM2CalcAmuGM2CalcScheme  | Calculates `a_mu`, in the MSSM with GM2Calc-specific input parameters |
+| GM2CalcAmuTHDMGaugeBasis | Calculates `a_mu`, in the THDM with gauge basis input parameters      |
+| GM2CalcAmuTHDMMassBasis  | Calculates `a_mu`, in the THDM with mass basis input parameters       |
 
 See the example Mathematica scripts `examples/example-slha.m`,
 `examples/example-gm2calc.m` and `examples/example-thdm.m`.
@@ -667,19 +708,19 @@ loaded:
     cppyy.load_library("libgm2calc")
 
 Then one can import the C++ functions into Python using the command
-`from cppy.gbl import gm2calc`.  Then the following functions are 
+`from cppyy.gbl import gm2calc`.  Then the following functions are 
 available:
 
-| Function                                | Description                                                   |
-| --------------------------------------- | ------------------------------------------------------------- |
-| gm2calc.SM                              | Constructs an SM model                                        |
-| gm2calc.MSSMNoFV_onshell                | Constructs an MSSMNoFV model                                  |
-| gm2calc.THDM                            | Constructs a THDM model                                       |
-| gm2calc.calculate_amu_1loop             | Calculates the 1-loop contributions to `a_mu`                 |
-| gm2calc.calculate_amu_2loop             | Calculates the 2-loop contributions to `a_mu`                 |
-| gm2calc.calculate_uncertainty_amu_0loop | Calculates the uncertainty of `a_mu` if working at tree-level |
-| gm2calc.calculate_uncertainty_amu_1loop | Calculates the uncertainty of `a_mu` if working at 1 level    |
-| gm2calc.calculate_uncertainty_amu_2loop | Calculates the uncertainty of `a_mu` if working at 2 level    |
+| Function                                | Description                                                     |
+| --------------------------------------- | --------------------------------------------------------------- |
+| gm2calc.SM                              | Constructs an SM model                                          |
+| gm2calc.MSSMNoFV_onshell                | Constructs an MSSMNoFV model                                    |
+| gm2calc.THDM                            | Constructs a THDM model                                         |
+| gm2calc.calculate_amu_1loop             | Calculates the 1-loop contributions to `a_mu`                   |
+| gm2calc.calculate_amu_2loop             | Calculates the 2-loop contributions to `a_mu`                   |
+| gm2calc.calculate_uncertainty_amu_0loop | Calculates the uncertainty of `a_mu` if working at tree-level   |
+| gm2calc.calculate_uncertainty_amu_1loop | Calculates the uncertainty of `a_mu` if working at 1-loop level |
+| gm2calc.calculate_uncertainty_amu_2loop | Calculates the uncertainty of `a_mu` if working at 2-loop level |
 
 See the example Python scripts `examples/example_slha.py`,
 `examples/example_gm2calc.py` and `examples/example_thdm.py`.
@@ -697,7 +738,7 @@ code documentation can be generated by running
     make doc
 
 Afterwards, the generated HTML pages can be found in `doc/html/` and
-can be openend with your favourite web browser, e.g.
+can be opened with your favourite web browser, e.g.
 
     firefox doc/html/index.html
 

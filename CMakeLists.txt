@@ -34,7 +34,7 @@ file(
 string(REGEX REPLACE "^#define[ \t]+GM2CALC_VERSION[ \t]+\"([0-9.]+)\"$" "\\1" GM2Calc_VERSION "${_gm2calc_version_line}")
 
 find_package(Boost 1.37.0 REQUIRED)
-find_package(Eigen3 3.1 REQUIRED NO_MODULE)
+find_package(Eigen3 3.3 REQUIRED NO_MODULE)
 
 # conan's Eigen3 package defines Eigen3_INCLUDE_DIR instead of
 # EIGEN3_INCLUDE_DIR
