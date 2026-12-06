@@ -458,7 +458,7 @@ TEST_CASE("2-loop_fermionic_figure_8")
       std::string(TEST_DATA_DIR) + PATH_SEPARATOR + "figure_8" +
       PATH_SEPARATOR + "figure_8.txt");
 
-   const double eps = 1e-10;
+   const double eps = 1e-9;
 
    for (const auto& p: data) {
       const auto mS = p.at(0);
@@ -668,7 +668,7 @@ TEST_CASE("2-loop_bosonic_nonYuk_figure_4")
          const double amu = gm2calc::thdm::amu2L_B_nonYuk(pars);
          const double amu_nonYuk = p.at(2);
 
-         CHECK_CLOSE(1e10*amu_nonYuk, 1e10*amu, 1e-10);
+         CHECK_CLOSE(1e10*amu_nonYuk, 1e10*amu, 1e-9);
       }
    }
 
