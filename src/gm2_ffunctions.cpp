@@ -90,13 +90,9 @@ namespace {
                               2*v/(1 - u + v + lambda));
    }
 
-   /// u < 1 && v < 1, lambda^2(u,v) > 0; note: phi_pos(u,v) = phi_pos(v,u)
+   /// 0 <= u <= v <= 1, lambda^2(u,v) > 0; note: phi_pos(u,v) = phi_pos(v,u)
    double phi_pos(double u, double v) noexcept
    {
-      if (is_equal_rel(u, 1.0, eps) && is_equal_rel(v, 1.0, eps)) {
-         return 2.343907238689459;
-      }
-
       const double pi23 = 3.2898681336964529; // Pi^2/3
       const auto lambda = std::sqrt(lambda_2(u,v));
 
@@ -127,7 +123,7 @@ namespace {
       return 2*(cl2acos(1 - 0.5*v) + 2*cl2acos(0.5*std::sqrt(v)));
    }
 
-   /// lambda^2(u,v) < 0; note: phi_neg(u,v) = phi_neg(v,u)
+   /// 0 <= u <= v <= 1, lambda^2(u,v) < 0; note: phi_neg(u,v) = phi_neg(v,u)
    double phi_neg(double u, double v) noexcept
    {
       if (is_equal_rel(u, 1.0, eps) && is_equal_rel(v, 1.0, eps)) {
@@ -139,10 +135,6 @@ namespace {
 
       if (is_equal_rel(u, v, eps)) {
          return 4*clausen_2(2*std::asin(std::sqrt(0.25/u)))/lambda;
-      }
-
-      if (is_equal_rel(u, 1.0, eps)) {
-         return phi_neg_1v(v)/lambda;
       }
 
       if (is_equal_rel(v, 1.0, eps)) {
@@ -157,12 +149,7 @@ namespace {
                 + cl2acos(0.5*(-1 + u + v)/(sqrtu*sqrtv)))/lambda;
    }
 
-   /**
-    * Phi(u,v) with u = x/z, v = y/z.
-    *
-    * The following identities hold:
-    * Phi(u,v) = Phi(v,u) = Phi(1/u,v/u)/u = Phi(1/v,u/v)/v
-    */
+   /// Phi(u,v) with u = x/z, v = y/z and 0 <= u <= v <= 1
    double phi_uv(double u, double v) noexcept
    {
       const auto lambda = lambda_2(u,v);
@@ -174,17 +161,7 @@ namespace {
       }
 
       if (lambda > 0.) {
-         if (u <= 1 && v <= 1) {
-            return phi_pos(u,v);
-         }
-         const auto vou = v/u;
-         if (u >= 1 && vou <= 1) {
-            const auto oou = 1/u;
-            return phi_pos(oou,vou)*oou;
-         }
-         // v >= 1 && u/v <= 1
-         const auto oov = 1/v;
-         return phi_pos(oov,1/vou)*oov;
+         return phi_pos(u,v);
       }
 
       return phi_neg(u,v);
@@ -691,7 +668,7 @@ double Ixx(double x, double y) noexcept {
       + sqr(dxy)*(1./6 - y + y2*(0.5 + 1./3*y - ly))/y2;
 }
 
-/// I(x,y), x < y, x and y are squared arguments
+/// I(x,y), 0 <= x <= y <= 1, x and y are squared arguments
 double Ixy(double x, double y) noexcept {
    const double eps_eq = 0.0001;
 
@@ -705,10 +682,6 @@ double Ixy(double x, double y) noexcept {
 
    if (is_equal_rel(x/y, 1.0, eps_eq)) {
       return Ixx(x, y);
-   }
-
-   if (is_equal_rel(x, 1.0, eps_eq)) {
-      return I1y(x, y);
    }
 
    if (is_equal_rel(y, 1.0, eps_eq)) {
