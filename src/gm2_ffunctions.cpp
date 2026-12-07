@@ -683,7 +683,8 @@ double f_CSl_tail(double z) noexcept
    for (int n = 1; n <= 200; n++) {
       tn *= t;
       const double n1 = n + 1, n2 = n + 2;
-      const double term = tn*(lz/(n1*n2) + (2*n + 3)/sqr(n1*n2));
+      const double h = 1/(n1*n2);
+      const double term = tn*h*(lz + (2*n + 3)*h);
       sum += term;
       if (std::abs(term) <= std::numeric_limits<double>::epsilon()*std::abs(sum)) {
          break;
@@ -706,7 +707,8 @@ double f_CSl_deg(double z) noexcept
    for (int n = 1; n <= 200; n++) {
       tn *= t; // z^(1-n)
       const double n1 = n + 1, n2 = n + 2;
-      const double term = tn*((1 - n*lz)/(n1*n2) - n*(2*n + 3)/sqr(n1*n2));
+      const double h = 1/(n1*n2);
+      const double term = tn*h*((1 - n*lz) - n*(2*n + 3)*h);
       sum += term;
       if (std::abs(term) <= std::numeric_limits<double>::epsilon()*std::abs(sum)) {
          break;
