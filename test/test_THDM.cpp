@@ -773,8 +773,9 @@ TEST_CASE("2-loop_SM_limit")
       INFO("running couplings: " << running);
 
       // the 2-loop contributions decouple as 1/M^2
-      CHECK(std::abs(gm2calc::calculate_amu_2loop_fermionic(make_model(1e6, running))) < 1e-15);
-      CHECK(std::abs(gm2calc::calculate_amu_2loop_bosonic(make_model(1e4, running))) < 1e-16);
+      const auto model = make_model(1e6, running);
+      CHECK(std::abs(gm2calc::calculate_amu_2loop_fermionic(model)) < 1e-15);
+      CHECK(std::abs(gm2calc::calculate_amu_2loop_bosonic(model)) < 1e-16);
    }
 }
 

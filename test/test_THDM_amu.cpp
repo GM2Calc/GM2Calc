@@ -909,3 +909,38 @@ TEST_CASE("2-loop_bosonic_Yuk-divergence")
       CHECK(std::isfinite(gm2calc::thdm::amu2L_B_Yuk(pars)));
    }
 }
+
+
+// The non-Yukawa bosonic contribution consists of terms of O(x log(x)),
+// x = mS^2/mZ^2, which cancel to O(1/x) for heavy Higgs bosons with
+// small mass splittings.  This test checks the numerical precision of
+// the result for such scenarios against reference values, calculated
+// from Eq.(71) of arxiv:1607.06292 with 60 digits precision.
+TEST_CASE("2-loop_bosonic_nonYuk_heavy")
+{
+   struct Point { double mH, mA, mHp, ref, eps; };
+
+   const Point points[] = {
+      {3000, 3000, 3000, -1.370582986383e-04, 1e-5},
+      {10000, 10000, 10000, -1.233382505440e-05, 1e-3},
+      {10000, 10006.049770014139, 9996.973742088152, -5.802112385777e-02, 1e-4},
+   };
+
+   for (const auto& p: points) {
+      gm2calc::thdm::THDM_B_parameters pars;
+      pars.alpha_em = 1./137;
+      pars.mm = 0.1056583745;
+      pars.mw = 80.379;
+      pars.mz = 91.1876;
+      pars.mh << 125, p.mH;
+      pars.mA = p.mA;
+      pars.mHp = p.mHp;
+
+      const double cw2 = sqr(pars.mw/pars.mz);
+      const double pref = sqr(pars.alpha_em/(24*pi*cw2*(1 - cw2))*pars.mm/pars.mz);
+
+      INFO("mH = " << p.mH << ", mA = " << p.mA << ", mHp = " << p.mHp);
+
+      CHECK_CLOSE(gm2calc::thdm::amu2L_B_nonYuk(pars)/pref, p.ref, p.eps);
+   }
+}

@@ -296,47 +296,82 @@ double T5(double u, double w, double cw2) noexcept
 double T6(double u, double w, double cw2) noexcept
 {
    const auto cw4 = cw2*cw2;
-   const auto u2 = u*u;
+   const auto d = u - w;
 
-   return 9.0/2*(
-      (u - w)*(u2 - 2*u*w + w*(w - cw2))/cw4*std::log(u/w)*std::log(w/cw2)
-      + std::log(cw2)/cw2*(2*u2 + u*(cw2 - 4*w) - w*(cw2 - 2*w)));
+   // Note: 2*u^2 + u*(cw2 - 4*w) - w*(cw2 - 2*w) == d*(2*d + cw2) and
+   // u^2 - 2*u*w + w*(w - cw2) == d^2 - cw2*w, which avoids
+   // cancellations for u ~ w >> cw2
+
+   return 9.0/2*d*(
+      (sqr(d) - cw2*w)/cw4*std::log(u/w)*std::log(w/cw2)
+      + std::log(cw2)/cw2*(2*d + cw2));
+}
+
+/**
+ * Calculates Re[lam^(3/2) log(s/(2 sqrt(uw)))] with s = a + sqrt(lam)
+ * and lam = a^2 - 4 uw, avoiding the large cancellations in s for a < 0.
+ *
+ * @param a parameter a
+ * @param lam parameter lam = a^2 - 4 uw
+ * @param uw product uw
+ */
+double lam32_log(double a, double lam, double uw) noexcept
+{
+   if (lam < 0) {
+      // |s| = 2 sqrt(uw), arg(s) = atan2(sqrt(-lam), a)
+      const auto r = std::sqrt(-lam);
+      return -lam*r*std::atan2(r, a);
+   } else if (lam == 0) {
+      return 0;
+   }
+
+   const auto r = std::sqrt(lam);
+
+   // for a < 0: |s| = |a + r| = 4 uw/(r - a)
+   const auto l = a > 0
+      ? std::log((a + r)/(2*std::sqrt(uw)))
+      : std::log(2*std::sqrt(uw)/(r - a));
+
+   return lam*r*l;
 }
 
 /**
  * Eq (78), arxiv:1607.06292
  *
  * @note overall factor -1/2 is missing in arxiv:1607.06292v2
+ *
+ * With a = u + w - 1, lam = a^2 - 4uw and s1 = a + sqrt(lam), Eq.(79),
+ * one has 2(u + w) - (u - w)^2 - 1 = -lam and
+ * u + w - 1 - 4uw/s1 = sqrt(lam), such that
+ * T7 = f5/2 Re[lam^(3/2) log(s1/(2 sqrt(uw)))].
  */
 double T7(double u, double w, double cw2) noexcept
 {
    const auto cw4 = cw2*cw2;
    const auto sw2 = 1.0 - cw2;
    const auto f5 = cw2*(5 - 16*cw2 + 8*cw4)/sw2;
-   const auto ra = std::complex<double>(1 + sqr(u - w) - 2*(u + w), 0.0);
-   const auto s1 = u + w - 1.0 + std::sqrt(ra); // Eq.(79)
+   const auto a = u + w - 1;
+   const auto lam = sqr(u - w) - 2*(u + w) + 1;
 
-   const auto res =
-      -0.5*f5*(2*(u + w) - sqr(u - w) - 1)*std::log(s1/(2*std::sqrt(u*w)))
-      *(u + w - 1 - 4*u*w/s1);
-
-   return std::real(res);
+   return 0.5*f5*lam32_log(a, lam, u*w);
 }
 
-/// Eq.(80), arxiv:1607.06292
+/**
+ * Eq.(80), arxiv:1607.06292
+ *
+ * With a = u + w - cw2, lam = a^2 - 4uw and s2 = a + sqrt(lam),
+ * Eq.(81), one has (u + w)/cw2 - 4uw/(cw2 s2) - 1 = sqrt(lam)/cw2,
+ * such that T8 = -2 f6/cw2 Re[lam^(3/2) log(s2/(2 sqrt(uw)))].
+ */
 double T8(double u, double w, double cw2) noexcept
 {
    const auto cw4 = cw2*cw2;
    const auto sw2 = 1.0 - cw2;
    const auto f6 = (7 - 14*cw2 + 4*cw4)/(4*cw2*sw2);
-   const auto ra = std::complex<double>(sqr(u + w - cw2) - 4*u*w, 0.0);
-   const auto s2 = u + w - cw2 + std::sqrt(ra); // Eq.(81)
+   const auto a = u + w - cw2;
+   const auto lam = sqr(u - w) - 2*cw2*(u + w) + cw4;
 
-   const auto res =
-      2.0*f6*(4*u*w - sqr(u + w - cw2))*std::log(s2/(2*std::sqrt(u*w)))
-      *((u + w)/cw2 - 4.0*u*w/(cw2*s2) - 1.0);
-
-   return std::real(res);
+   return -2*f6/cw2*lam32_log(a, lam, u*w);
 }
 
 /// Eq.(103), arxiv:1607.06292
@@ -515,10 +550,12 @@ double amu2L_B_nonYuk(const THDM_B_parameters& thdm) noexcept
    const auto xH = mH2/mz2;
    const auto xA = mA2/mz2;
    const auto xHp = mHp2/mz2;
+   const auto dA = (mA2 - mHp2)/mz2;
+   const auto dH = (mH2 - mHp2)/mz2;
 
    const auto f1 = 7.0/2 - 25.0/(2*cw2) + 4*cw2 - 4*cw4;
    const auto f2 = 2*(17 - 24*cw2 + 56*cw4 - 128*cw6 + 64*cw8);
-   const auto f3 = (25 - 32*cw2 + 4*cw4)/(cw2*sw2);
+   // const auto f3 = (25 - 32*cw2 + 4*cw4)/(cw2*sw2);
    const auto f4 = 13.0/2 - 15*cw2 + 10*cw4;
    const auto f5 = cw2*(5 - 16*cw2 + 8*cw4)/sw2;
 
@@ -535,12 +572,12 @@ double amu2L_B_nonYuk(const THDM_B_parameters& thdm) noexcept
       + T8(xH, xHp, cw2)
       - 16.0/3*cw2*sw2*(1 + 8*cw2 - 8*cw4)
       + 8*cw4*sw4/(5*xHp)
+      // Note: f1*(xA^2 + xH^2) + f3*xHp*(xA + xH - xHp) - f5*xA*xH
+      // == f1*(dA^2 + dH^2) - f5*dA*dH, because 2*f1 + f3 - f5 == 0
+      + f1*(sqr(dA) + sqr(dH))
+      - f5*dA*dH
       + f2*xHp
-      - f3*sqr(xHp)
-      + f1*(sqr(xA) + sqr(xH))
-      + f3*xHp*(xA + xH)
       + f4*(xA + xH)
-      - f5*xA*xH
       + T1(xA, xHp, cw2)
       + T1(xH, xHp, cw2)
       + T0(xA, xHp, cw2)
