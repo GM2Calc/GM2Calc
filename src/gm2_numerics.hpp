@@ -21,6 +21,7 @@
 
 #include <cmath>
 #include <complex>
+#include <initializer_list>
 #include <limits>
 
 namespace gm2calc {
@@ -66,6 +67,60 @@ bool is_equal_rel(T a, T b, T eps) noexcept
 {
    const T max = std::max(std::abs(a), std::abs(b));
    return is_zero(a - b, eps*(1.0 + max));
+}
+
+/// removable singularity of a formula
+struct Removable_point {
+   double x0{}; ///< position of the removable singularity
+   double dx{}; ///< step size for the interpolation around x0
+};
+
+/**
+ * Evaluates f(x) for x close to x0, where f is analytic, but the
+ * formula used to calculate f is numerically unstable (e.g. a
+ * removable singularity at x0).  The function f is interpolated by a
+ * cubic polynomial through the points x0 + k*dx with k = -2, -1, 1, 2.
+ */
+template <typename F>
+double interpolate_cubic(const F& f, double x, double x0, double dx) noexcept
+{
+   const double t = (x - x0)/dx;
+   const double tk[4] = {-2, -1, 1, 2};
+   double res = 0;
+
+   for (int i = 0; i < 4; ++i) {
+      double li = 1; // Lagrange basis polynomial
+      for (int j = 0; j < 4; ++j) {
+         if (j != i) {
+            li *= (t - tk[j])/(tk[i] - tk[j]);
+         }
+      }
+      res += li*f(x0 + tk[i]*dx);
+   }
+
+   return res;
+}
+
+/**
+ * Returns f(x), where f is analytic, but the formula used to
+ * calculate f has removable singularities at the given points.  If
+ * |x - x0| < dx for one of these points, f(x) is calculated using
+ * interpolate_cubic() with the step size dx.
+ *
+ * @note The step size dx must be chosen such that the formula is
+ * numerically stable at the interpolation points x0 +- dx, x0 +- 2 dx,
+ * while the interpolation error is still negligible.
+ */
+template <typename F>
+double eval_removable(const F& f, double x, std::initializer_list<Removable_point> points) noexcept
+{
+   for (const auto& p: points) {
+      // interpolation points must be positive
+      if (p.dx > 0 && p.x0 > 2*p.dx && std::abs(x - p.x0) < p.dx) {
+         return interpolate_cubic(f, x, p.x0, p.dx);
+      }
+   }
+   return f(x);
 }
 
 } // namespace gm2calc

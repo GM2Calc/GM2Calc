@@ -21,6 +21,9 @@
 #include "gm2_ffunctions.hpp"
 #include "gm2_numerics.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 /**
  * \file gm2_2loop_B.cpp
  *
@@ -37,21 +40,34 @@ namespace {
 const double pi = 3.1415926535897932;
 const double pi2 = 9.8696044010893586; // Pi^2
 
-const double eps_shift = 1e-8; // parameter shift to avoid spurious divergences
-
-/// shift value away from limit, if it is close to the limit
-void shift(double& val, double limit, double eps) noexcept
+/**
+ * Returns the removable singularity at x0.  The step size for the
+ * interpolation is chosen relative to x0.
+ */
+Removable_point rem(double x0) noexcept
 {
-   if (is_equal_rel(val, limit, eps)) {
-      val = (1 + eps)*limit;
-   }
+   return {x0, 1e-3*x0};
+}
+
+/**
+ * Returns the removable singularity at the squared threshold mass
+ * (sqrt(w) + s*sqrt(cw2))^2 for s = +1 or -1.  The step size is chosen
+ * relative to the distance 4*sqrt(w*cw2) between the two thresholds,
+ * but at most relative to the position of the threshold itself.
+ *
+ * @note The formulas are numerically stable close to these
+ * thresholds, but the individual functions T0, T9 and YF3 vary
+ * strongly around them.  For this reason the step size is small.
+ */
+Removable_point thr(double w, double cw2, double s) noexcept
+{
+   const double x0 = sqr(std::sqrt(w) + s*std::sqrt(cw2));
+   return {x0, 1e-4*std::min(x0, 4*std::sqrt(w*cw2))};
 }
 
 /// Eq.(102), arxiv:1607.06292
-double YF1(double u, double w, double cw2) noexcept
+double YF1_impl(double u, double w, double cw2) noexcept
 {
-   shift(u, 1.0, eps_shift);
-
    const auto cw4 = cw2*cw2;
    const auto c0 = cw2*(-1 + cw2)*(u + 2*w)/u;
 
@@ -109,11 +125,8 @@ double YFW(double u, double cw2) noexcept
 }
 
 /// Eq.(105), arxiv:1607.06292
-double YF2(double u, double cw2) noexcept
+double YF2_impl(double u, double cw2) noexcept
 {
-   shift(u, 4*cw2, eps_shift);
-   shift(u, 1.0, eps_shift);
-
    const auto cw4 = cw2*cw2;
    const auto cw6 = cw4*cw2;
    const auto cw8 = cw4*cw4;
@@ -153,11 +166,8 @@ double YF2(double u, double cw2) noexcept
 }
 
 /// Eq.(126), arxiv:1607.06292
-double YF3(double u, double w, double cw2) noexcept
+double YF3_impl(double u, double w, double cw2) noexcept
 {
-   shift(u, 4*cw2, eps_shift);
-   shift(w, cw2, eps_shift);
-
    const auto cw4 = cw2*cw2;
    const auto cw6 = cw4*cw2;
    const auto cw8 = cw4*cw4;
@@ -208,7 +218,7 @@ double YF3(double u, double w, double cw2) noexcept
 }
 
 /// Eq.(72), arxiv:1607.06292
-double T0(double u, double w, double cw2) noexcept
+double T0_impl(double u, double w, double cw2) noexcept
 {
    const auto cw4 = cw2*cw2;
 
@@ -375,10 +385,8 @@ double T8(double u, double w, double cw2) noexcept
 }
 
 /// Eq.(103), arxiv:1607.06292
-double T9(double u, double w, double cw2) noexcept
+double T9_impl(double u, double w, double cw2) noexcept
 {
-   shift(w, cw2, eps_shift);
-
    const auto cw4 = cw2*cw2;
    const auto u2 = u*u;
    const auto w2 = w*w;
@@ -393,10 +401,8 @@ double T9(double u, double w, double cw2) noexcept
 }
 
 /// Eq.(104), arxiv:1607.06292
-double T10(double u, double w, double cw2) noexcept
+double T10_impl(double u, double w, double cw2) noexcept
 {
-   shift(w, cw2, eps_shift);
-
    const auto u2 = u*u;
    const auto w2 = w*w;
    const auto lwu = std::log(w/u);
@@ -406,6 +412,58 @@ double T10(double u, double w, double cw2) noexcept
       (u2 - cw2*w - 2*u*w + w2)/(2*(cw2-w))*lwu*lwc
       + cw2*(cw2 + 2*u - 2*w)/(2*(cw2-w))*lwc
       + cw2*(u*lwu + w - u)/w;
+}
+
+// The following functions have removable singularities, where the
+// formulas YF1_impl, ..., T10_impl are numerically unstable.  Close to
+// these points the functions are interpolated, see eval_removable().
+
+/// Eq.(102), arxiv:1607.06292, removable singularity at u = 1
+double YF1(double u, double w, double cw2) noexcept
+{
+   return eval_removable([&] (double x) { return YF1_impl(x, w, cw2); }, u, {rem(1.0)});
+}
+
+/// Eq.(105), arxiv:1607.06292, removable singularities at u = 1 and u = 4 cw2
+double YF2(double u, double cw2) noexcept
+{
+   return eval_removable([&] (double x) { return YF2_impl(x, cw2); }, u, {rem(1.0), rem(4*cw2)});
+}
+
+/**
+ * Eq.(126), arxiv:1607.06292, removable singularities at u = 4 cw2,
+ * u = (sqrt(w) +- sqrt(cw2))^2 and w = cw2
+ */
+double YF3(double u, double w, double cw2) noexcept
+{
+   const auto fw = [&] (double y) {
+      const auto fu = [&] (double x) { return YF3_impl(x, y, cw2); };
+      return eval_removable(fu, u, {rem(4*cw2), thr(y, cw2, +1), thr(y, cw2, -1)});
+   };
+   return eval_removable(fw, w, {rem(cw2)});
+}
+
+/// Eq.(72), arxiv:1607.06292, removable singularities at u = (sqrt(w) +- sqrt(cw2))^2
+double T0(double u, double w, double cw2) noexcept
+{
+   const auto fu = [&] (double x) { return T0_impl(x, w, cw2); };
+   return eval_removable(fu, u, {thr(w, cw2, +1), thr(w, cw2, -1)});
+}
+
+/// Eq.(103), arxiv:1607.06292, removable singularities at u = (sqrt(w) +- sqrt(cw2))^2 and w = cw2
+double T9(double u, double w, double cw2) noexcept
+{
+   const auto fw = [&] (double y) {
+      const auto fu = [&] (double x) { return T9_impl(x, y, cw2); };
+      return eval_removable(fu, u, {thr(y, cw2, +1), thr(y, cw2, -1)});
+   };
+   return eval_removable(fw, w, {rem(cw2)});
+}
+
+/// Eq.(104), arxiv:1607.06292, removable singularity at w = cw2
+double T10(double u, double w, double cw2) noexcept
+{
+   return eval_removable([&] (double y) { return T10_impl(u, y, cw2); }, w, {rem(cw2)});
 }
 
 /// Eq.(99), arxiv:1607.06292
@@ -426,28 +484,19 @@ double Fmp(double u, double w, double al, double cw2) noexcept
    return (-9*(-1 + cw2))/(al*pi) * (T9(u,w,cw2)/2 + T10(u,w,cw2));
 }
 
-} // anonymous namespace
-
 /**
- * Calculates 2-loop bosonic pure electroweak contributions.
- *
- * Eq (49), arxiv:1607.06292
+ * Eq (49), arxiv:1607.06292, without the global prefactor and with
+ * removable singularities at xh = 1 and xh = 4 cw2
  */
-double amu2L_B_EWadd(const THDM_B_parameters& thdm) noexcept
+double EWadd_impl(double xh, double cw2) noexcept
 {
    const double zeta2 = 1.6449340668482264; // Zeta[2]
-   const double mw2 = sqr(thdm.mw);
-   const double mz2 = sqr(thdm.mz);
-   const double cw2 = mw2/mz2;
    const double cw4  = cw2*cw2;
    const double cw6  = cw4*cw2;
    const double cw8  = cw4*cw4;
    const double cw10 = cw8*cw2;
    const double cw12 = cw8*cw4;
    const double cw14 = cw8*cw6;
-   const double mh2 = sqr(thdm.mh(0));
-   const double xh_ = mh2/mz2; // temporary value
-   const double xh = is_equal_rel(1.0, xh_, eps_shift) ? xh_*(1 + eps_shift) : xh_;
    const double xw = xh/cw2;
    const double lh = std::log(xh);
    const double lw = std::log(cw2);
@@ -523,8 +572,25 @@ double amu2L_B_EWadd(const THDM_B_parameters& thdm) noexcept
 
    const double res = (xm2/xh + xm1)/xh + x0 + xh*(x1 + xh*(x2 + xh*(x3 + xh*(x4 + xh*(x5 + xh*x6)))));
 
-   const double pref = sqr(thdm.alpha_em*thdm.mm/(48*thdm.mz*pi*cw2*(4*cw2 - xh)*(1 - cw2)))
-      /(2*(-1 + 4*cw2)*(-1 + xh));
+   return res/(sqr(4*cw2 - xh)*(xh - 1));
+}
+
+} // anonymous namespace
+
+/**
+ * Calculates 2-loop bosonic pure electroweak contributions.
+ *
+ * Eq (49), arxiv:1607.06292
+ */
+double amu2L_B_EWadd(const THDM_B_parameters& thdm) noexcept
+{
+   const double mw2 = sqr(thdm.mw);
+   const double mz2 = sqr(thdm.mz);
+   const double cw2 = mw2/mz2;
+   const double xh = sqr(thdm.mh(0))/mz2;
+   const double pref = sqr(thdm.alpha_em*thdm.mm/(48*thdm.mz*pi*cw2*(1 - cw2)))
+      /(2*(-1 + 4*cw2));
+   const double res = eval_removable([cw2] (double x) { return EWadd_impl(x, cw2); }, xh, {rem(1.0), rem(4*cw2)});
 
    return pref * res * thdm.cos_beta_minus_alpha * thdm.zetal;
 }

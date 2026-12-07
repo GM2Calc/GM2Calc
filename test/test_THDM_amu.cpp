@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <string>
 
 #define CHECK_CLOSE(a,b,eps)                            \
    do {                                                 \
@@ -943,4 +944,141 @@ TEST_CASE("2-loop_bosonic_nonYuk_heavy")
 
       CHECK_CLOSE(gm2calc::thdm::amu2L_B_nonYuk(pars)/pref, p.ref, p.eps);
    }
+}
+
+
+namespace {
+
+/// parameter point for the continuity tests of the bosonic contributions
+gm2calc::thdm::THDM_B_parameters make_B_parameters()
+{
+   gm2calc::thdm::THDM_B_parameters pars;
+   pars.alpha_em = 1./137;
+   pars.mm = 0.1056583745;
+   pars.mw = 80.379;
+   pars.mz = 91.1876;
+   pars.mhSM = 125.09;
+   pars.mh << 125.09, 400;
+   pars.mA = 420;
+   pars.mHp = 440;
+   pars.tb = 3;
+   pars.zetal = 2;
+   pars.cos_beta_minus_alpha = 0.1;
+   pars.lambda5 = 1.2;
+   pars.lambda67 = 0.3;
+   return pars;
+}
+
+/// parameter point for the continuity tests of the fermionic contributions
+gm2calc::thdm::THDM_F_parameters make_F_parameters()
+{
+   gm2calc::thdm::THDM_F_parameters pars;
+   pars.alpha_em = 1./137;
+   pars.mm = 0.1056583745;
+   pars.mw = 80.379;
+   pars.mz = 91.1876;
+   pars.mhSM = 125.09;
+   pars.mh << 125.09, 400;
+   pars.mA = 420;
+   pars.mHp = 440;
+   pars.mu << 0.0022, 1.28, 172.5;
+   pars.md << 0.0047, 0.096, 4.18;
+   pars.ml << 0.000511, 0.1056583745, 1.777;
+
+   const double v = calc_v(pars);
+
+   for (int i = 0; i < 3; ++i) {
+      pars.yuh(i,i) = 1.1*pars.mu(i)/v;
+      pars.yuH(i,i) = 0.5*pars.mu(i)/v;
+      pars.yuA(i,i) = 0.4*pars.mu(i)/v;
+      pars.yuHp(i,i) = -0.5*pars.mu(i)/v;
+      pars.ydh(i,i) = 0.9*pars.md(i)/v;
+      pars.ydH(i,i) = 3.0*pars.md(i)/v;
+      pars.ydA(i,i) = 2.5*pars.md(i)/v;
+      pars.ydHp(i,i) = 2.0*pars.md(i)/v;
+      pars.ylh(i,i) = 0.8*pars.ml(i)/v;
+      pars.ylH(i,i) = 4.0*pars.ml(i)/v;
+      pars.ylA(i,i) = 3.5*pars.ml(i)/v;
+      pars.ylHp(i,i) = 3.0*pars.ml(i)/v;
+      pars.yuhSM(i) = pars.mu(i)/v;
+      pars.ydhSM(i) = pars.md(i)/v;
+      pars.ylhSM(i) = pars.ml(i)/v;
+   }
+
+   return pars;
+}
+
+/**
+ * Checks that f(m) is finite and continuous at m = L, i.e. that
+ *
+ *    |f(L*(1 +- delta)) - f(L)| <= 3*|f'(L)|*L*delta + eps*|f(L)|
+ *
+ * for delta = 1e-3, ..., 1e-12, where f'(L) is estimated from a
+ * finite difference.
+ */
+template <typename F>
+void check_continuity(const char* name, double L, F f, double eps = 1e-7)
+{
+   const double f0 = f(L);
+   const double h = 1e-3;
+   const double slope = std::abs(f(L*(1 + h)) - f(L*(1 - h)))/(2*h);
+
+   INFO(std::string(name) << ": f(" << L << ") = " << f0);
+
+   REQUIRE(std::isfinite(f0));
+
+   for (const double delta: {1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12}) {
+      for (const double sign: {-1.0, 1.0}) {
+         const double fd = f(L*(1 + sign*delta));
+         INFO("delta = " << sign*delta << ", f(L*(1 + delta)) = " << fd);
+         CHECK(std::abs(fd - f0) <= 3*slope*delta + eps*std::abs(f0));
+      }
+   }
+}
+
+} // anonymous namespace
+
+
+// The 2-loop functions have (removable) singularities and thresholds
+// at special mass configurations.  This test checks that the 2-loop
+// contributions are finite and continuous at these points.
+TEST_CASE("2-loop_continuity")
+{
+   using namespace gm2calc::thdm;
+
+   const double mw = make_B_parameters().mw;
+   const double mz = make_B_parameters().mz;
+   const double mHp = make_B_parameters().mHp;
+   const double mt = make_F_parameters().mu(2);
+   const double mb = make_F_parameters().md(2);
+
+   // bosonic Yukawa contribution
+   check_continuity("Yuk: mH = mZ", mz, [] (double m) { auto p = make_B_parameters(); p.mh(1) = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mH = 2 mW", 2*mw, [] (double m) { auto p = make_B_parameters(); p.mh(1) = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mHp = mW", mw, [] (double m) { auto p = make_B_parameters(); p.mHp = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mH = mHp + mW", mHp + mw, [] (double m) { auto p = make_B_parameters(); p.mh(1) = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mH = mHp - mW", mHp - mw, [] (double m) { auto p = make_B_parameters(); p.mh(1) = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mHp = mhSM + mW", 125.09 + mw, [] (double m) { auto p = make_B_parameters(); p.mHp = m; return amu2L_B_Yuk(p); });
+   check_continuity("Yuk: mHp = mH", 400, [] (double m) { auto p = make_B_parameters(); p.mHp = m; return amu2L_B_Yuk(p); });
+
+   // bosonic EW contribution
+   check_continuity("EWadd: mh = mZ", mz, [] (double m) { auto p = make_B_parameters(); p.mh(0) = m; return amu2L_B_EWadd(p); });
+   check_continuity("EWadd: mh = 2 mW", 2*mw, [] (double m) { auto p = make_B_parameters(); p.mh(0) = m; return amu2L_B_EWadd(p); });
+
+   // bosonic non-Yukawa contribution
+   check_continuity("nonYuk: mA = mH", 400, [] (double m) { auto p = make_B_parameters(); p.mA = m; return amu2L_B_nonYuk(p); });
+   check_continuity("nonYuk: mA = mHp", mHp, [] (double m) { auto p = make_B_parameters(); p.mA = m; return amu2L_B_nonYuk(p); });
+   check_continuity("nonYuk: mA = mHp + mW", mHp + mw, [] (double m) { auto p = make_B_parameters(); p.mA = m; return amu2L_B_nonYuk(p); });
+   check_continuity("nonYuk: mA = mHp - mW", mHp - mw, [] (double m) { auto p = make_B_parameters(); p.mA = m; return amu2L_B_nonYuk(p); });
+   check_continuity("nonYuk: mH = mHp - mW", mHp - mw, [] (double m) { auto p = make_B_parameters(); p.mh(1) = m; return amu2L_B_nonYuk(p); });
+   check_continuity("nonYuk: mA + mH = mZ", 50, [] (double m) { auto p = make_B_parameters(); p.mh(1) = p.mz - 50; p.mA = m; return amu2L_B_nonYuk(p); });
+
+   // fermionic contributions
+   check_continuity("F,N: mA = 2 mt", 2*mt, [] (double m) { auto p = make_F_parameters(); p.mA = m; return amu2L_F_neutral(p); });
+   check_continuity("F,N: mH = 2 mt", 2*mt, [] (double m) { auto p = make_F_parameters(); p.mh(1) = m; return amu2L_F_neutral(p); });
+   check_continuity("F,N: mA = mZ", mz, [] (double m) { auto p = make_F_parameters(); p.mA = m; return amu2L_F_neutral(p); });
+   check_continuity("F,N: mA = 2 mb", 2*mb, [] (double m) { auto p = make_F_parameters(); p.mA = m; return amu2L_F_neutral(p); });
+   check_continuity("F,C: mHp = mW", mw, [] (double m) { auto p = make_F_parameters(); p.mHp = m; return amu2L_F_charged(p); });
+   check_continuity("F,C: mHp = mt + mb", mt + mb, [] (double m) { auto p = make_F_parameters(); p.mHp = m; return amu2L_F_charged(p); });
+   check_continuity("F,C: mHp = mt - mb", mt - mb, [] (double m) { auto p = make_F_parameters(); p.mHp = m; return amu2L_F_charged(p); });
 }

@@ -43,25 +43,30 @@ namespace {
       if (x > y) { std::swap(x, y); }
    }
 
-   /// calculates phi(xd, xu, 1)/y with y = (xu - xd)^2 - 2*(xu + xd) + 1,
-   /// properly handle the case y = 0
-   double phi_over_y(double xu, double xd) noexcept
+   /// calculates phi(xd, xu, 1)/y with y = (xu - xd)^2 - 2*(xu + xd) + 1
+   double phi_over_y_impl(double xu, double xd) noexcept
    {
-      const double sqrtxd = std::sqrt(xd);
-      const double ixd = 1/xd;
-      constexpr double eps = 1e-8;
-
-      // test two cases where y == 0
-      if (std::abs((xu - 1)*ixd + 2/sqrtxd - 1) < eps) {
-         return -std::log(std::abs(-1 + sqrtxd))/sqrtxd + std::log(xd)/(2*(-1 + sqrtxd));
-      } else if (std::abs((xu - 1)*ixd - 2/sqrtxd - 1) < eps) {
-         return std::log(1 + sqrtxd)/sqrtxd - std::log(xd)/(2*(1 + sqrtxd));
-      }
-
       const double y = sqr(xu - xd) - 2*(xu + xd) + 1;
       const double phi = Phi(xd, xu, 1);
 
       return phi/y;
+   }
+
+   /// calculates phi(xd, xu, 1)/y with y = (xu - xd)^2 - 2*(xu + xd) + 1,
+   /// properly handle the removable singularities at y = 0, i.e. at
+   /// xu = (1 +- sqrt(xd))^2
+   double phi_over_y(double xu, double xd) noexcept
+   {
+      const double sqrtxd = std::sqrt(xd);
+      const double xp = sqr(1 + sqrtxd);
+      const double xm = sqr(1 - sqrtxd);
+
+      // step size relative to the distance between the two
+      // singularities, but at most relative to the position of the
+      // singularity
+      return eval_removable([xd] (double x) { return phi_over_y_impl(x, xd); },
+                            xu, {{xp, 1e-4*std::min(xp, 4*sqrtxd)},
+                                 {xm, 1e-4*std::min(xm, 4*sqrtxd)}});
    }
 
    /// lambda^2(u,v)
