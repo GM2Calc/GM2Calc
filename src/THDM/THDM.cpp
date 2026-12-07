@@ -189,6 +189,12 @@ void THDM::init_yukawas()
       set_Pi_l(calc_xi(get_zeta_l(), get_tan_beta())*Gamma_l);
       break;
    case thdm::Yukawa_type::general:
+      // The input matrices Pi_f are given in the basis of fermion
+      // mass eigenstates, Pi_f = V_f Pi_f^0 U_f^dagger, see
+      // arxiv:2110.13238.  Rotate Pi_u to the basis used for Gamma_f
+      // and for the other Yukawa types, where the up-type quark mass
+      // matrix is V_CKM^dagger M_u, i.e. V_u = V_CKM and U_u = 1.
+      set_Pi_u(vckm_adj*Pi_u);
       set_Gamma_u(sqrt2*vckm_adj*mu/v1 - v2/v1*Pi_u);
       set_Gamma_d(sqrt2*md/v1 - v2/v1*Pi_d);
       set_Gamma_l(sqrt2*ml/v1 - v2/v1*Pi_l);
@@ -262,7 +268,8 @@ Eigen::Matrix<std::complex<double>,3,3> THDM::get_rho_u(const Eigen::Matrix<doub
       return sqrt2*mu*get_zeta_u()/v + Delta_u;
    }
 
-   return get_Pi_u().real()/cb - sqrt2*mu*get_tan_beta()/v;
+   // rotate Pi_u to the basis of mass eigenstates, see init_yukawas()
+   return sm.get_ckm()*get_Pi_u()/cb - sqrt2*mu*get_tan_beta()/v;
 }
 
 Eigen::Matrix<std::complex<double>,3,3> THDM::get_rho_d(const Eigen::Matrix<double,3,3>& md) const

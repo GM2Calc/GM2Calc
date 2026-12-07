@@ -777,3 +777,49 @@ TEST_CASE("2-loop_SM_limit")
       CHECK(std::abs(gm2calc::calculate_amu_2loop_bosonic(make_model(1e4, running))) < 1e-16);
    }
 }
+
+
+// The general THDM with the Pi_f matrices (given in the basis of
+// fermion mass eigenstates) set to their type II values must be
+// identical to the type II THDM, also for a non-trivial CKM matrix.
+TEST_CASE("general_THDM_type_2_limit")
+{
+   const double eps = 1e-14;
+
+   gm2calc::SM sm;
+   sm.set_ckm_from_wolfenstein(0.2250, 0.826, 0.159, 0.348);
+
+   gm2calc::thdm::Config config;
+   config.running_couplings = false;
+
+   gm2calc::thdm::Mass_basis basis;
+   basis.mh = 125;
+   basis.mH = 400;
+   basis.mA = 420;
+   basis.mHp = 440;
+   basis.sin_beta_minus_alpha = 0.99;
+   basis.tan_beta = 3;
+   basis.m122 = 40000;
+
+   basis.yukawa_type = gm2calc::thdm::Yukawa_type::type_2;
+   const gm2calc::THDM model_2(basis, sm, config);
+
+   const double v2 = sm.get_v()*basis.tan_beta/std::sqrt(1 + sqr(basis.tan_beta));
+   basis.yukawa_type = gm2calc::thdm::Yukawa_type::general;
+   basis.Pi_u = (std::sqrt(2.0)/v2*sm.get_mu()).asDiagonal();
+   const gm2calc::THDM model_g(basis, sm, config);
+
+   // Yukawa matrices in the basis where M_d is diagonal
+   CHECK((model_g.get_Pi_u() - model_2.get_Pi_u()).cwiseAbs().maxCoeff() < eps);
+   CHECK((model_g.get_Gamma_u() - model_2.get_Gamma_u()).cwiseAbs().maxCoeff() < eps);
+
+   // couplings to the Higgs bosons in the basis of mass eigenstates
+   CHECK((model_g.get_yuh() - model_2.get_yuh()).cwiseAbs().maxCoeff() < eps);
+   CHECK((model_g.get_yuA() - model_2.get_yuA()).cwiseAbs().maxCoeff() < eps);
+   CHECK((model_g.get_yuHp() - model_2.get_yuHp()).cwiseAbs().maxCoeff() < eps);
+
+   CHECK_CLOSE(gm2calc::calculate_amu_1loop(model_g), gm2calc::calculate_amu_1loop(model_2), 1e-12);
+   // Note: the bosonic 2-loop contribution differs, because zeta_l = 0
+   // is used for the general THDM in Pi parametrization
+   CHECK_CLOSE(gm2calc::calculate_amu_2loop_fermionic(model_g), gm2calc::calculate_amu_2loop_fermionic(model_2), 1e-12);
+}
