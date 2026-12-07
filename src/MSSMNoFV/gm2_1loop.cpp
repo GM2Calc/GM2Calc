@@ -494,8 +494,14 @@ double delta_bottom_correction(const MSSMNoFV_onshell& model)
 
    const double Ittm = Iabc(mstL, mstR, std::abs(mu));
 
-   // Eq.(35), term ~ self-energy neglected
-   const double eps_Y_vM = - oneOver16PiSqr * At * mu * Ittm;
+   // Eq.(35): eps_Y_vM replaces the decoupling-limit term in Eq.(32)
+   // by the corresponding term calculated with the exact chargino and
+   // up-squark mass eigenstates.  Its 1st term cancels the 1st term
+   // of Eq.(32), so the 1st term of Eq.(35) must not be kept without
+   // the 2nd (self-energy) term.  We use the decoupling limit,
+   // eps_Y_vM = 0, which is a ~1% approximation (see Sect. 3 of
+   // arxiv:0901.2065).
+   const double eps_Y_vM = 0;
 
    // Eq.(32)
    const double eps_Y = oneOver16PiSqr * At * mu * Ittm + eps_Y_vM;
