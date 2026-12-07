@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <tuple>
 
@@ -360,43 +361,125 @@ double F4N(double x) noexcept {
 
 namespace {
 
-/// expansion of Fb(x,y) around x ~ 1 and y ~ 1 up to including O((x-1)^2 (y-1)^2)
-double Fb11(double x, double y) noexcept {
-   const double x1 = x - 1;
-   const double y1 = y - 1;
+/// number of Taylor coefficients of G3(1 + d) and G4(1 + d)
+constexpr std::size_t N_TAYLOR = 64;
 
-   return
-      + 1.0/12 + (-0.05 + 1.0/30*y1)*y1
-      + x1*(-0.05 + (1.0/30 - 1.0/42*y1)*y1
-      + x1*(1.0/30 + (-1.0/42 + 1.0/56*y1)*y1));
-}
+/// Taylor coefficients c(n) = (-1)^n/(n + 3) of G3(1 + d) = sum_n c(n) d^n
+const double G3_COEFFS[N_TAYLOR] = {
+   +0.33333333333333331 , -0.25                , +0.20000000000000001 , -0.16666666666666666 ,
+   +0.14285714285714285 , -0.125               , +0.1111111111111111  , -0.10000000000000001 ,
+   +0.090909090909090912, -0.083333333333333329, +0.076923076923076927, -0.071428571428571425,
+   +0.066666666666666666, -0.0625              , +0.058823529411764705, -0.055555555555555552,
+   +0.052631578947368418, -0.050000000000000003, +0.047619047619047616, -0.045454545454545456,
+   +0.043478260869565216, -0.041666666666666664, +0.040000000000000001, -0.038461538461538464,
+   +0.037037037037037035, -0.035714285714285712, +0.034482758620689655, -0.033333333333333333,
+   +0.032258064516129031, -0.03125             , +0.030303030303030304, -0.029411764705882353,
+   +0.028571428571428571, -0.027777777777777776, +0.027027027027027029, -0.026315789473684209,
+   +0.02564102564102564 , -0.025000000000000001, +0.024390243902439025, -0.023809523809523808,
+   +0.023255813953488372, -0.022727272727272728, +0.022222222222222223, -0.021739130434782608,
+   +0.021276595744680851, -0.020833333333333332, +0.020408163265306121, -0.02                ,
+   +0.019607843137254902, -0.019230769230769232, +0.018867924528301886, -0.018518518518518517,
+   +0.018181818181818181, -0.017857142857142856, +0.017543859649122806, -0.017241379310344827,
+   +0.016949152542372881, -0.016666666666666666, +0.016393442622950821, -0.016129032258064516,
+   +0.015873015873015872, -0.015625            , +0.015384615384615385, -0.015151515151515152
+};
 
-/// expansion of Fb(x,y) around y ~ x, x != 0
-double Fbx(double x, double y) noexcept {
-   if (is_equal_rel(x, 1.0, 1e-2)) {
-      // Fb(m + h, m - h) = -G4'(m) - G4'''(m)*h^2/6 + O(h^4)
-      // with m = (x + y)/2, h = (y - x)/2, d = m - 1 and
-      // G4'''(m) = -1/5 + 4/7*d - 15/14*d^2 + O(d^3)
-      const double h = 0.5*(y - x);
-      const double d = 0.5*(x + y) - 1;
-      return 1.0/12 + d*(-0.1 + d*(0.1 + d*(-2.0/21 + d*(5.0/56 + d*(-1.0/12 + d*(7.0/90 - 4.0/55*d))))))
-         + h*h*(1.0/30 + d*(-2.0/21 + 5.0/28*d));
+/// Taylor coefficients c(n) = (-1)^n/((n + 2)(n + 3)) of G4(1 + d) = sum_n c(n) d^n
+const double G4_COEFFS[N_TAYLOR] = {
+   +0.16666666666666666   , -0.083333333333333329  , +0.050000000000000003  , -0.033333333333333333  ,
+   +0.023809523809523808  , -0.017857142857142856  , +0.013888888888888888  , -0.011111111111111112  ,
+   +0.0090909090909090905 , -0.007575757575757576  , +0.00641025641025641   , -0.0054945054945054949 ,
+   +0.0047619047619047623 , -0.0041666666666666666 , +0.0036764705882352941 , -0.0032679738562091504 ,
+   +0.0029239766081871343 , -0.002631578947368421  , +0.0023809523809523812 , -0.0021645021645021645 ,
+   +0.001976284584980237  , -0.0018115942028985507 , +0.0016666666666666668 , -0.0015384615384615385 ,
+   +0.0014245014245014246 , -0.0013227513227513227 , +0.0012315270935960591 , -0.0011494252873563218 ,
+   +0.0010752688172043011 , -0.0010080645161290322 , +0.000946969696969697  , -0.00089126559714795004,
+   +0.00084033613445378156, -0.00079365079365079365, +0.00075075075075075074, -0.00071123755334281653,
+   +0.00067476383265856947, -0.00064102564102564103, +0.00060975609756097561, -0.00058072009291521487,
+   +0.00055370985603543741, -0.00052854122621564484, +0.00050505050505050505, -0.00048309178743961351,
+   +0.00046253469010175765, -0.00044326241134751772, +0.00042517006802721087, -0.00040816326530612246,
+   +0.00039215686274509802, -0.00037707390648567121, +0.00036284470246734398, -0.00034940600978336826,
+   +0.00033670033670033672, -0.00032467532467532468, +0.00031328320802005011, -0.00030248033877797946,
+   +0.00029222676797194621, -0.0002824858757062147 , +0.00027322404371584699, -0.00026441036488630354,
+   +0.00025601638504864311, -0.000248015873015873  , +0.0002403846153846154 , -0.0002331002331002331
+};
+
+/**
+ * Returns the sum
+ *
+ *    sum_{n>=1} c(n) S(n)  with  S(n) = (a^n - b^n)/(a - b)
+ *
+ * for |a| < 1/2 and |b| < 1/2, where S(n) = sum_{k=0}^{n-1} a^k b^(n-1-k)
+ * is calculated without cancellations by the recursion
+ * S(n) = b*S(n-1) + a^(n-1).  If G(1 + d) = sum_{n>=0} c(n) d^n,
+ * the result is the divided difference (G(1 + a) - G(1 + b))/(a - b).
+ *
+ * @note For |a|, |b| < 1/2 and |c(n)| <= 1/(n + 3) the neglected
+ * terms n >= N_TAYLOR are below 1e-18.
+ */
+double divided_difference_series(double a, double b, const double (&c)[N_TAYLOR]) noexcept
+{
+   const double r = std::max(std::abs(a), std::abs(b));
+   double S = 1, an = 1, sum = c[1], bound = 1;
+
+   for (std::size_t n = 2; n < N_TAYLOR; ++n) {
+      an *= a;            // a^(n-1)
+      S = b*S + an;       // S(n)
+      bound *= r;         // r^(n-1) >= |S(n)|/n
+      sum += c[n]*S;
+      if (n*bound <= 0.1*std::numeric_limits<double>::epsilon()*std::abs(sum)) {
+         break;
+      }
    }
 
-   const double x1 = x - 1.0;
-   const double d = y - x;
-   const double lx = std::log(x);
-   const double x14 = pow4(x1);
-   const double x15 = x14*x1;
-   const double x16 = x15*x1;
-
-   return (-5 - 2*lx + x*(4 - 4*lx + x))/(2*x14)
-      - d*(-1 + x*(-9 - 6*lx + x*(9 - 6*lx + x)))/(2*x15*x)
-      - sqr(d)*(-1 + x*(12 + x*(36 + 36*lx + x*(-44 + 24*lx - 3*x))))/(6*x16*sqr(x));
+   return sum;
 }
+
+/// returns G(1 + d) = sum_n c(n) d^n for |d| < 1/2
+double series_at_1(double d, const double (&c)[N_TAYLOR]) noexcept
+{
+   double dn = 1, sum = c[0];
+
+   for (std::size_t n = 1; n < N_TAYLOR; ++n) {
+      dn *= d;
+      const double term = c[n]*dn;
+      sum += term;
+      if (std::abs(term) <= 0.1*std::numeric_limits<double>::epsilon()*std::abs(sum)) {
+         break;
+      }
+   }
+
+   return sum;
+}
+
+/// returns log(y/x)/(y - x) for x > 0 and y > 0, stable for y ~ x
+double log_ratio_over_diff(double x, double y) noexcept
+{
+   const double z = (y - x)/x;
+   if (z == 0) {
+      return 1/x;
+   }
+   return std::log1p(z)/(y - x);
+}
+
+/// Fa(x,y) and Fb(x,y) use the Taylor series of G3 and G4 for |x - 1| < 0.5
+constexpr double SERIES_WINDOW = 0.5;
+
+/// Fa(x,y) and Fb(x,y) use the analytic divided differences for |x - 1| > 0.4
+constexpr double DIVIDED_DIFFERENCE_WINDOW = 0.4;
 
 } // anonymous namespace
 
+/**
+ * Calculates Fb(x,y) = -(G4(x) - G4(y))/(x - y).
+ *
+ * For x ~ y the divided difference is calculated analytically, using
+ *
+ *    G4(x) = (x + 1)/(2 a^2) - log(x)/a^2 - log(x)/a^3,  a = x - 1,
+ *
+ * such that the factor (x - y) cancels exactly.  For x ~ 1 and y ~ 1
+ * the Taylor series of G4 around 1 is used.
+ */
 double Fb(double x, double y) noexcept {
    if (x < 0 || y < 0) {
       ERROR("Fb: x and y must not be negative!");
@@ -409,58 +492,38 @@ double Fb(double x, double y) noexcept {
       return 0;
    }
 
-   if (is_equal_rel(x, 1.0, 1e-4) && is_equal_rel(y, 1.0, 1e-4)) {
-      return Fb11(x, y);
+   const double a = x - 1;
+   const double b = y - 1;
+
+   if (std::abs(a) < SERIES_WINDOW && std::abs(b) < SERIES_WINDOW) {
+      return -divided_difference_series(a, b, G4_COEFFS);
    }
 
-   if (is_equal_rel(x, y, 1e-5)) {
-      return Fbx(x, y);
+   if (x > 0 && std::abs(a) > DIVIDED_DIFFERENCE_WINDOW && std::abs(b) > DIVIDED_DIFFERENCE_WINDOW) {
+      const double a2 = sqr(a), b2 = sqr(b), a2b2 = a2*b2;
+      const double lx = std::log(x);
+      const double L = log_ratio_over_diff(x, y);
+      // divided differences of (x + 1)/a^2 and log(x)/a^2 + log(x)/a^3,
+      // where L/b^2 + L/b^3 = y*L/b^3 avoids a cancellation for x -> 0
+      const double dd_rat = -(a*b + 2*(a + b))/a2b2;
+      const double dd_log = y*L/(b2*b) - lx*((a + b)*a*b + a2 + a*b + b2)/(a2b2*a*b);
+      return -(0.5*dd_rat - dd_log);
    }
 
+   // |x - y| > 0.1 or x == 0
    return (G4(y) - G4(x))/(x - y);
 }
 
-namespace {
-
-/// expansion of Fa(x,y) around x ~ 1 and y ~ 1 up to including O((x-1)^2 (y-1)^2)
-double Fa11(double x, double y) noexcept {
-   const double x1 = x - 1;
-   const double y1 = y - 1;
-
-   return
-      0.25 + (-0.2 + 1.0/6*y1)*y1
-      + x1*(-0.2 + (1.0/6 - 1.0/7*y1)*y1
-      + x1*(1.0/6 + (-1.0/7 + 1.0/8*y1)*y1));
-}
-
-/// expansion of Fa(x,y) around y ~ x, x != 0
-double Fax(double x, double y) noexcept {
-   if (is_equal_rel(x, 1.0, 1e-2)) {
-      // Fa(m + h, m - h) = -G3'(m) - G3'''(m)*h^2/6 + O(h^4)
-      // with m = (x + y)/2, h = (y - x)/2, d = m - 1 and
-      // G3'''(m) = -1 + 24/7*d - 15/2*d^2 + O(d^3)
-      const double h = 0.5*(y - x);
-      const double d = 0.5*(x + y) - 1;
-      return 0.25 + d*(-0.4 + d*(0.5 + d*(-4.0/7 + d*(5.0/8 + d*(-2./3 + d*(0.7 - 8.0/11*d))))))
-         + h*h*(1.0/6 + d*(-4.0/7 + 1.25*d));
-   }
-
-   const double x1 = x - 1.0;
-   const double d = y - x;
-   const double lx = std::log(x);
-   const double x14 = pow4(x1);
-   const double x15 = x14*x1;
-   const double x16 = x15*x1;
-   const double x2 = sqr(x);
-   const double x3 = x2*x;
-
-   return (2 + x*(3 + 6*lx + x*(-6 + x)))/(2*x14*x)
-      - d*(-1 + x*(8 + x*(12*lx + x*(-8 + x))))/(2*x15*x2)
-      - sqr(d)*(-2 + x*(15 + x*(-60 + x*(20 - 60*lx + x*(30 - 3*x)))))/(6*x16*x3);
-}
-
-} // anonymous namespace
-
+/**
+ * Calculates Fa(x,y) = -(G3(x) - G3(y))/(x - y).
+ *
+ * For x ~ y the divided difference is calculated analytically, using
+ *
+ *    G3(x) = (x - 3)/(2 a^2) + log(x)/a^3,  a = x - 1,
+ *
+ * such that the factor (x - y) cancels exactly.  For x ~ 1 and y ~ 1
+ * the Taylor series of G3 around 1 is used.
+ */
 double Fa(double x, double y) noexcept {
    if (x < 0 || y < 0) {
       ERROR("Fa: x and y must not be negative!");
@@ -473,22 +536,30 @@ double Fa(double x, double y) noexcept {
       return 0;
    }
 
-   if (is_equal_rel(x, 1.0, 1e-4) && is_equal_rel(y, 1.0, 1e-4)) {
-      return Fa11(x,y);
+   const double a = x - 1;
+   const double b = y - 1;
+
+   if (std::abs(a) < SERIES_WINDOW && std::abs(b) < SERIES_WINDOW) {
+      return -divided_difference_series(a, b, G3_COEFFS);
    }
 
-   if (is_equal_rel(x, y, 1e-5)) {
-      return Fax(x,y);
+   if (x > 0 && std::abs(a) > DIVIDED_DIFFERENCE_WINDOW && std::abs(b) > DIVIDED_DIFFERENCE_WINDOW) {
+      const double a2 = sqr(a), b2 = sqr(b), a2b2 = a2*b2;
+      const double lx = std::log(x);
+      const double L = log_ratio_over_diff(x, y);
+      // divided differences of (x - 3)/a^2 and log(x)/a^3
+      const double dd_rat = -(a*b - 2*(a + b))/a2b2;
+      const double dd_log3 = L/(b2*b) - lx*(a2 + a*b + b2)/(a2b2*a*b);
+      return -(0.5*dd_rat + dd_log3);
    }
 
+   // |x - y| > 0.1 or x == 0
    return (G3(y) - G3(x))/(x - y);
 }
 
 double G3(double x) noexcept {
-   if (is_equal_rel(x, 1.0, 1e-2)) {
-      const double d = x - 1;
-      return 1.0/3 + d*(-0.25 + d*(0.2 + d*(-1.0/6 + d*(1.0/7 + d*(-1.0/8
-         + d*(1.0/9 + d*(-0.1 + 1.0/11*d)))))));
+   if (std::abs(x - 1) < 0.25) {
+      return series_at_1(x - 1, G3_COEFFS);
    }
 
    return ((x - 1)*(x - 3) + 2*std::log(x))/(2*pow3(x - 1));
@@ -499,10 +570,8 @@ double G4(double x) noexcept {
       return 0.5; // avoid 0*log(0)
    }
 
-   if (is_equal_rel(x, 1.0, 1e-2)) {
-      const double d = x - 1;
-      return 1.0/6 + d*(-1.0/12 + d*(0.05 + d*(-1.0/30 + d*(1.0/42
-         + d*(-1.0/56 + d*(1.0/72 + d*(-1.0/90 + 1.0/110*d)))))));
+   if (std::abs(x - 1) < 0.25) {
+      return series_at_1(x - 1, G4_COEFFS);
    }
 
    return ((x - 1)*(x + 1) - 2*x*std::log(x))/(2*pow3(x - 1));

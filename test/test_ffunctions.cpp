@@ -168,8 +168,8 @@ TEST_CASE("test_F")
 
 TEST_CASE("test_G")
 {
-   test_1("G3", [] (double x) { return gm2calc::G3(x); }, 1e-13);
-   test_1("G4", [] (double x) { return gm2calc::G4(x); }, 1e-12);
+   test_1("G3", [] (double x) { return gm2calc::G3(x); }, 1e-14);
+   test_1("G4", [] (double x) { return gm2calc::G4(x); }, 1e-14);
 }
 
 template <typename T>
@@ -198,8 +198,8 @@ void test_2(const char* func_name, T func, double eps)
 
 TEST_CASE("test_Fxy")
 {
-   test_2("Fa", [] (double x, double y) { return gm2calc::Fa(x,y); }, 1e-10);
-   test_2("Fb", [] (double x, double y) { return gm2calc::Fb(x,y); }, 1e-10);
+   test_2("Fa", [] (double x, double y) { return gm2calc::Fa(x,y); }, 1e-13);
+   test_2("Fb", [] (double x, double y) { return gm2calc::Fb(x,y); }, 1e-13);
    test_2("Lambda2", [] (double x, double y) { return gm2calc::lambda_2(x,y,1); }, 1e-14);
    test_2("FPZ", [] (double x, double y) { return gm2calc::FPZ(x,y); }, 1e-7);
    test_2("FSZ", [] (double x, double y) { return gm2calc::FSZ(x,y); }, 1e-7);
@@ -320,7 +320,8 @@ TEST_CASE("test_Phi_small_argument")
    }
 }
 
-// Fa(x,y) and Fb(x,y) for x ~ y ~ 1, where x != y
+// Fa(x,y) and Fb(x,y) for x ~ y, for small arguments and around the
+// switch points of the implementation
 // Reference values calculated with mpmath at 150 digits precision
 TEST_CASE("test_Fa_Fb_near_degenerate")
 {
@@ -329,10 +330,22 @@ TEST_CASE("test_Fa_Fb_near_degenerate")
    struct Data { double x, y, fa, fb; };
 
    const Data data[] = {
-      { 1.005, 1.00500999, 0.24801045573881145, 0.082835326946938484 },
-      { 0.991, 0.99100999, 0.25363887707114651, 0.084240994748171571 },
-      { 1.009, 1.00900999, 0.24643813377673284, 0.082440873865616637 },
-      { 1    , 1.0000099 , 0.24999802001633486, 0.08333283833660031  },
+      { 1.005  , 1.00500999, 0.24801045573881145, 0.082835326946938484 },
+      { 0.991  , 0.99100999, 0.25363887707114651, 0.084240994748171571 },
+      { 1.009  , 1.00900999, 0.24643813377673284, 0.082440873865616637 },
+      { 1      , 1.0000099 , 0.24999802001633486, 0.08333283833660031  },
+      { 1e-12  , 1.1e-12   , 9.5310179796600077e+11, 25.08260913824634 },
+      { 1e-06  , 1.01e-06  , 994997.15358189265, 11.31060237945763 },
+      { 1e-06  , 2e-06     , 693112.39268981024, 10.929324719195721 },
+      { 1e-06  , 1.1e-05   , 239758.49302391925, 9.6782060813122295 },
+      { 0.0001 , 0.00011   , 9509.0220143997272, 6.6668615702118446 },
+      { 0.5    , 0.5000001 , 0.72893522469677559, 0.18070975923765221 },
+      { 0.6    , 0.7       , 0.49245040279442243, 0.13693508938750872 },
+      { 0.98   , 0.9800196 , 0.25820055075490865, 0.085373089460445735 },
+      { 0.98   , 0.980098  , 0.25818406071610511, 0.085369008391317819 },
+      { 1.4    , 1.3       , 0.15371838626549888, 0.057544795061303494 },
+      { 1.5    , 1.4999999 , 0.12899186301085531, 0.050233083248218393 },
+      { 100    , 100.01    , 4.9082632722903888e-5, 4.4466681972682803e-5 },
    };
 
    for (const auto& d: data) {

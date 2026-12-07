@@ -2,10 +2,13 @@
 
 #include "doctest.h"
 #include "gm2calc/gm2_1loop.hpp"
+#include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/MSSMNoFV_onshell.hpp"
 #include "MSSMNoFV/gm2_1loop_helpers.hpp"
 #include "gm2_ffunctions.hpp"
 #include <cmath>
+#include <initializer_list>
+#include <string>
 #include <Eigen/Core>
 
 
@@ -153,5 +156,93 @@ TEST_CASE("Delta_b_stop_higgsino")
                      - gm2calc::delta_bottom_correction(model_0),
                      expected, 1e-10);
       }
+   }
+}
+
+
+namespace {
+
+using Amu_function = double (*)(const gm2calc::MSSMNoFV_onshell&);
+
+/**
+ * Sets the parameters in the list tied equal to the parameter var and
+ * checks that f is continuous in var at this degenerate point L, i.e.
+ *
+ *    |f(L*(1 +- delta)) - f(L)| <= 3*|f'(L)|*L*delta + eps*|f(L)|
+ *
+ * for delta = 1e-3, ..., 1e-12, where f'(L) is estimated from a
+ * finite difference.
+ */
+void check_continuity(const std::string& name, Parameters p, double Parameters::* var,
+                      std::initializer_list<double Parameters::*> tied, Amu_function f,
+                      double eps = 1e-10)
+{
+   for (const auto t: tied) {
+      p.*t = p.*var;
+   }
+
+   const double L = p.*var;
+   const auto f_at = [&] (double x) { Parameters q = p; q.*var = x; return f(setup(q)); };
+   const double f0 = f_at(L);
+   const double h = 1e-3;
+   const double slope = std::abs(f_at(L*(1 + h)) - f_at(L*(1 - h)))/(2*h);
+
+   INFO(name << ": f(" << L << ") = " << f0);
+
+   REQUIRE(std::isfinite(f0));
+
+   for (const double delta: {1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12}) {
+      for (const double sign: {-1.0, 1.0}) {
+         const double fd = f_at(L*(1 + sign*delta));
+         INFO("delta = " << sign*delta << ", f(L*(1 + delta)) = " << fd);
+         CHECK(std::abs(fd - f0) <= 3*slope*delta + eps*std::abs(f0));
+      }
+   }
+}
+
+} // anonymous namespace
+
+
+// Degenerate mass parameters lead to removable singularities in the
+// loop functions.  This test checks that the contributions are finite
+// and continuous at these points.
+TEST_CASE("continuity_at_degenerate_parameters")
+{
+   using P = Parameters;
+
+   const std::pair<const char*, Amu_function> functions[] = {
+      {"amu1L", gm2calc::calculate_amu_1loop},
+      {"amu2L", gm2calc::calculate_amu_2loop},
+      {"amu1Lapprox", gm2calc::amu1Lapprox},
+   };
+
+   P p0;
+   p0.ME = 450;
+
+   P p_all; // all SUSY masses equal
+   p_all.M1 = p_all.M2 = p_all.mu = p_all.ML = p_all.ME = p_all.MSQ = p_all.MG = p_all.MA = 500;
+
+   P p_heavy; // light electroweakinos, heavy sleptons
+   p_heavy.M1 = p_heavy.M2 = p_heavy.mu = 150;
+   p_heavy.ML = p_heavy.ME = 20000;
+
+   P p_mu; // stop-Higgsino degeneracy in Delta_b
+   p_mu.mu = 2000;
+   p_mu.MG = 2500;
+
+   for (const auto& [fname, f]: functions) {
+      const std::string fn(fname);
+      check_continuity(fn + ": M2 = mu", p0, &P::M2, {&P::mu}, f);
+      check_continuity(fn + ": M1 = mu", p0, &P::M1, {&P::mu}, f);
+      check_continuity(fn + ": M1 = M2", p0, &P::M1, {&P::M2}, f);
+      check_continuity(fn + ": M1 = M2 = mu", p0, &P::M1, {&P::M2, &P::mu}, f);
+      check_continuity(fn + ": ML = ME", p0, &P::ML, {&P::ME}, f);
+      check_continuity(fn + ": M1 = ML = ME", p0, &P::M1, {&P::ML, &P::ME}, f);
+      check_continuity(fn + ": M2 = ML", p0, &P::M2, {&P::ML}, f);
+      check_continuity(fn + ": mu = ML", p0, &P::mu, {&P::ML}, f);
+      check_continuity(fn + ": all equal", p_all, &P::M1, {&P::M2, &P::mu, &P::ML, &P::ME}, f);
+      check_continuity(fn + ": M2 = mu, heavy sleptons", p_heavy, &P::M2, {&P::mu}, f);
+      check_continuity(fn + ": MSQ = MG", p0, &P::MSQ, {&P::MG}, f);
+      check_continuity(fn + ": MSQ = mu", p_mu, &P::MSQ, {&P::mu}, f);
    }
 }
