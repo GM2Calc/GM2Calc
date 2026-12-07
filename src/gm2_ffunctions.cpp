@@ -23,7 +23,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <limits>
 #include <tuple>
 
@@ -193,6 +192,191 @@ namespace {
 
 } // anonymous namespace
 
+namespace {
+
+/// the Pade approximants of F1C, ..., F4N are used for |x - 1| < F_PADE_WINDOW
+constexpr double F_PADE_WINDOW = 0.4;
+
+/// the Pade approximants of G3 and G4 are used for |x - 1| < G_PADE_WINDOW
+constexpr double G_PADE_WINDOW = 0.5;
+
+// Pade approximants P(t)/Q(t) of the loop functions around x = 1 in
+// the variable t = (x - 1)/(x + 1), which maps the branch cut x <= 0
+// to |t| >= 1.  Generated with math/pade_approximants.py .
+
+/// [10/10] Pade approximant of G3(x) in t = (x - 1)/(x + 1), |x - 1| < 0.5
+const double G3_PADE_P[11] = {
+   +3.3333333333333331e-01, -6.5217391304347824e-02, -7.6719367588932808e-01, +1.2550348202522116e-01,
+   +6.0892151326933941e-01, -7.9711135546375822e-02, -1.9372211820724405e-01, +1.8499598716124686e-02,
+   +2.1080119170613951e-02, -1.1367281813217626e-03, -3.5595420040023760e-04
+};
+const double G3_PADE_Q[11] = {
+   +1.0000000000000000e+00, +1.3043478260869565e+00, -1.2450592885375493e+00, -1.9649915302089216e+00,
+   +3.5573122529644269e-01, +9.3613480341169131e-01, +3.1204493447056378e-02, -1.5418690879721975e-01,
+   -1.3766688285466048e-02, +6.2408986894112754e-03, +3.3040051885118517e-04
+};
+
+/// [10/10] Pade approximant of G4(x) in t = (x - 1)/(x + 1), |x - 1| < 0.5
+const double G4_PADE_P[11] = {
+   +1.6666666666666666e-01, -9.4202898550724640e-02, -3.6521739130434783e-01, +1.8302277432712216e-01,
+   +2.7619047619047621e-01, -1.1644328211833933e-01, -8.3760124950056303e-02, +2.6815913245542305e-02,
+   +8.6900997136945060e-03, -1.6166094757714472e-03, -1.3988622338140634e-04
+};
+const double G4_PADE_Q[11] = {
+   +1.0000000000000000e+00, +4.3478260869565216e-01, -1.9565217391304348e+00, -7.4534161490683226e-01,
+   +1.3043478260869565e+00, +4.1189931350114417e-01, -3.4324942791762014e-01, -8.0764571274734145e-02,
+   +3.0286714228025306e-02, +4.0382285637367071e-03, -4.0382285637367073e-04
+};
+
+/// [9/9] Pade approximant of F1C(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F1C_PADE_P[10] = {
+   +1.0000000000000000e+00, -3.8181818181818183e-01, -1.9844155844155844e+00, +6.3376623376623376e-01,
+   +1.2885850991114149e+00, -3.2151808091657713e-01, -3.0264354545646011e-01, +5.0661412890515060e-02,
+   +1.8592386933024622e-02, -1.1953441329019311e-03
+};
+const double F1C_PADE_Q[10] = {
+   +1.0000000000000000e+00, +8.1818181818181823e-01, -1.4025974025974026e+00, -1.0909090909090908e+00,
+   +6.0287081339712922e-01, +4.3062200956937802e-01, -8.4435688150858432e-02, -5.0661412890515060e-02,
+   +2.5330706445257528e-03, +8.4435688150858433e-04
+};
+
+/// [9/9] Pade approximant of F2C(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F2C_PADE_P[10] = {
+   +1.0000000000000000e+00, -2.1428571428571427e-01, -2.0571428571428569e+00, +3.5789473684210527e-01,
+   +1.3840601503759398e+00, -1.8420420799898907e-01, -3.3677470988395358e-01, +2.9746635496303783e-02,
+   +2.1442069650826838e-02, -7.2818527484604437e-04
+};
+const double F2C_PADE_Q[10] = {
+   +1.0000000000000000e+00, +1.2857142857142858e+00, -1.0285714285714285e+00, -1.6421052631578947e+00,
+   +1.8947368421052632e-01, +6.1300309597523217e-01, +3.7151702786377708e-02, -6.6873065015479877e-02,
+   -5.5727554179566567e-03, +1.0002381519409382e-03
+};
+
+/// [9/9] Pade approximant of F3C(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F3C_PADE_P[10] = {
+   +1.0000000000000000e+00, +2.3571218079664567e+00, -4.1191757273376686e+00, -4.4762182711855196e+00,
+   +5.1389010466053602e+00, +2.5680685862306176e+00, -2.4218791926432690e+00, -3.8357874609375936e-01,
+   +3.6223050054513806e-01, -2.3563502650904653e-02
+};
+const double F3C_PADE_Q[10] = {
+   +1.0000000000000000e+00, +5.5456861647709510e-01, -2.0271839511945373e+00, -9.4562128288263259e-01,
+   +1.4136267822379645e+00, +4.9041702922545111e-01, -3.9661830775783097e-01, -7.3867667065639117e-02,
+   +3.7558845743476607e-02, -5.0093572067618224e-04
+};
+
+/// [9/9] Pade approximant of F4C(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F4C_PADE_P[10] = {
+   +1.0000000000000000e+00, -3.5091272114598199e-01, -2.3436233742553112e+00, +8.5384593329514924e-01,
+   +1.7352858611443098e+00, -6.1390284322467981e-01, -4.2212596086177168e-01, +1.2047243299727632e-01,
+   +2.4619112878847854e-02, -3.2098598621174571e-03
+};
+const double F4C_PADE_Q[10] = {
+   +1.0000000000000000e+00, +3.8679219688680494e-01, -1.9376291306502913e+00, -5.7937571113396913e-01,
+   +1.2184425386008910e+00, +2.5061807322643570e-01, -2.6797129074534598e-01, -3.3023873601680763e-02,
+   +1.4762827998709541e-02, +6.4680951626012268e-04
+};
+
+/// [9/9] Pade approximant of F1N(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F1N_PADE_P[10] = {
+   +1.0000000000000000e+00, -8.0000000000000004e-01, -1.7142857142857142e+00, +1.2571428571428571e+00,
+   +9.4736842105263153e-01, -6.0007160759040457e-01, -1.8575851393188855e-01, +8.8326239586743793e-02,
+   +9.2879256965944269e-03, -1.9304298826634076e-03
+};
+const double F1N_PADE_Q[10] = {
+   +1.0000000000000000e+00, +8.2017495133473949e-72, -1.7142857142857142e+00, -1.2161891051579180e-71,
+   +9.4736842105263153e-01, +5.4081992341942388e-72, -1.8575851393188855e-01, -7.2870255265865092e-73,
+   +9.2879256965944269e-03, +1.4219884274098167e-74
+};
+
+/// [9/9] Pade approximant of F2N(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F2N_PADE_P[10] = {
+   +1.0000000000000000e+00, -5.7142857142857140e-01, -1.9428571428571428e+00, +9.6842105263157896e-01,
+   +1.2360902255639097e+00, -5.0116888860807485e-01, -2.8466123291421830e-01, +8.0453233925149012e-02,
+   +1.7160931358189208e-02, -1.9304298826634076e-03
+};
+const double F2N_PADE_Q[10] = {
+   +1.0000000000000000e+00, +4.2857142857142855e-01, -1.7142857142857142e+00, -6.3157894736842102e-01,
+   +9.4736842105263153e-01, +2.7863777089783281e-01, -1.8575851393188855e-01, -3.7151702786377708e-02,
+   +9.2879256965944269e-03, +7.1445582281495594e-04
+};
+
+/// [9/9] Pade approximant of F3N(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F3N_PADE_P[10] = {
+   +1.0000000000000000e+00, +1.2747056024828937e-01, -2.4913064915843481e+00, -3.4363160516291269e-01,
+   +2.1556079621843129e+00, +3.1653937113863911e-01, -7.4459481959801199e-01, -1.1448505114445540e-01,
+   +8.2110692063029594e-02, +1.2959086594184221e-02
+};
+const double F3N_PADE_Q[10] = {
+   +1.0000000000000000e+00, -4.6243725465996352e-02, -2.0002256767986362e+00, +2.8269871002183065e-02,
+   +1.3608955345774785e+00, +2.8112784101786706e-02, -3.6108495238969562e-01, -2.1040381013496621e-02,
+   +2.9859798768120845e-02, +2.9359274654917650e-03
+};
+
+/// [9/9] Pade approximant of F4N(x) in t = (x - 1)/(x + 1), |x - 1| < 0.4
+const double F4N_PADE_P[10] = {
+   +1.0000000000000000e+00, -4.6181453066587891e-01, -2.6969253144793073e+00, +1.2141490367738070e+00,
+   +2.4881085906757971e+00, -1.0517418111906813e+00, -9.0161897094629795e-01, +3.3826591042220727e-01,
+   +1.0201404077587670e-01, -3.0509844406026894e-02
+};
+const double F4N_PADE_Q[10] = {
+   +1.0000000000000000e+00, -4.6181453066587891e-01, -2.1419253144793071e+00, +8.8784197225424422e-01,
+   +1.5627895072659850e+00, -5.6354555191869926e-01, -4.4361910585578179e-01, +1.3236834898705130e-01,
+   +3.8722803895805298e-02, -8.7344508770465061e-03
+};
+
+/// returns the polynomial sum_n c[n] t^n
+template <int N>
+double horner(double t, const double (&c)[N]) noexcept
+{
+   double res = c[N - 1];
+   for (int i = N - 2; i >= 0; --i) {
+      res = res*t + c[i];
+   }
+   return res;
+}
+
+/// returns the Pade approximant P(t)/Q(t) for t = (x - 1)/(x + 1)
+template <int N>
+double pade_at_1(double x, const double (&p)[N], const double (&q)[N]) noexcept
+{
+   const double t = (x - 1)/(x + 1);
+   return horner(t, p)/horner(t, q);
+}
+
+/**
+ * Returns the divided difference (R(1 + a) - R(1 + b))/(a - b) of the
+ * Pade approximant R(x) = P(t)/Q(t) with t = (x - 1)/(x + 1).  It is
+ * calculated without cancellations from
+ *
+ *    (R(1 + a) - R(1 + b))/(a - b)
+ *       = (DP Q(tb) - P(tb) DQ)/(Q(ta) Q(tb)) * (ta - tb)/(a - b)
+ *
+ * where DP = (P(ta) - P(tb))/(ta - tb) = sum_n p[n] S(n) with
+ * S(n) = (ta^n - tb^n)/(ta - tb) (same for DQ) and
+ * (ta - tb)/(a - b) = 2/((a + 2)(b + 2)).  S(n) is calculated by the
+ * recursion S(n) = tb*S(n-1) + ta^(n-1).
+ */
+template <int N>
+double pade_divided_difference(double a, double b, const double (&p)[N], const double (&q)[N]) noexcept
+{
+   const double ta = a/(a + 2);
+   const double tb = b/(b + 2);
+   double S = 1, tan = 1, dp = p[1], dq = q[1];
+
+   for (int n = 2; n < N; ++n) {
+      tan *= ta;          // ta^(n-1)
+      S = tb*S + tan;     // S(n)
+      dp += p[n]*S;
+      dq += q[n]*S;
+   }
+
+   const double qb = horner(tb, q);
+
+   return (dp*qb - horner(tb, p)*dq)/(horner(ta, q)*qb)*2/((a + 2)*(b + 2));
+}
+
+} // anonymous namespace
+
 double F1C(double x) noexcept {
    if (is_zero(x, eps)) {
       return 4.0;
@@ -200,10 +384,8 @@ double F1C(double x) noexcept {
 
    const double d = x - 1.0;
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      return 1.0 + d*(-0.6 + d*(0.4 + d*(-2.0/7.0
-         + d*(3.0/14.0 + d*(-1.0/6.0
-         + 2.0/15.0*d)))));
+   if (std::abs(d) < F_PADE_WINDOW) {
+      return pade_at_1(x, F1C_PADE_P, F1C_PADE_Q);
    }
 
    return 2.0/pow4(d)*(2.0 + x*(3.0 + 6.0*std::log(x) + x*(-6.0 + x)));
@@ -218,11 +400,8 @@ double F2C(double x) noexcept {
       return 0.0;
    }
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      const double d = x - 1.0;
-
-      return 1.0 + d*(-0.75 + d*(0.6 + d*(-0.5 + d*(3.0/7.0
-         + d*(-0.375 + 1.0/3.0*d)))));
+   if (std::abs(x - 1) < F_PADE_WINDOW) {
+      return pade_at_1(x, F2C_PADE_P, F2C_PADE_Q);
    }
 
    return 3.0/(2.0*pow3(1.0 - x))*(-3.0 - 2.0*std::log(x) + x*(4.0 - x));
@@ -236,14 +415,8 @@ double F3C(double x) noexcept {
 
    const double d = x - 1.0;
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      return 1.0
-         + d*(1059.0/1175.0
-         + d*(-4313.0/3525.0
-         + d*(70701.0/57575.0
-         + d*(-265541.0/230300.0
-         + d*(+48919.0/46060.0
-         - 80755.0/82908.0*d)))));
+   if (std::abs(d) < F_PADE_WINDOW) {
+      return pade_at_1(x, F3C_PADE_P, F3C_PADE_Q);
    }
 
    const double lx = std::log(x);
@@ -266,15 +439,8 @@ double F4C(double x) noexcept {
       return 0.0;
    }
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      const double d = x - 1.0;
-
-      return 1.0
-         + d*(-45.0/122.0
-         + d*(941.0/6100.0
-         + d*(-17.0/305.0
-         + d*(+282.0/74725.0
-         + d*(+177.0/6832.0 - 47021.0/1076040.0*d)))));
+   if (std::abs(x - 1) < F_PADE_WINDOW) {
+      return pade_at_1(x, F4C_PADE_P, F4C_PADE_Q);
    }
 
    const double lx = std::log(x);
@@ -295,9 +461,8 @@ double F1N(double x) noexcept {
 
    const double d = x - 1.0;
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      return 1.0 + d*(-0.4 + d*(0.2 + d*(-4.0/35.0
-         + d*(1.0/14.0 + d*(-1.0/21.0 + 1.0/30.0*d)))));
+   if (std::abs(d) < F_PADE_WINDOW) {
+      return pade_at_1(x, F1N_PADE_P, F1N_PADE_Q);
    }
 
    return 2.0/pow4(d)*(1.0 + x*(-6.0 + x*(+3.0 - 6.0 * std::log(x) + 2.0 * x)));
@@ -308,11 +473,8 @@ double F2N(double x) noexcept {
       return 3.0;
    }
 
-   if (is_equal_rel(x, 1.0, 0.04)) {
-      const double d = x - 1.0;
-
-      return 1. + d*(-0.5 + d*(0.3 + d*(-0.2
-         + d*(1.0/7.0 + d*(-3.0/28.0 + 1.0/12.0*d)))));
+   if (std::abs(x - 1) < F_PADE_WINDOW) {
+      return pade_at_1(x, F2N_PADE_P, F2N_PADE_Q);
    }
 
    return 3.0/pow3(1.0 - x) * (1.0 + x*(2.0 * std::log(x) - x));
@@ -325,9 +487,8 @@ double F3N(double x) noexcept {
 
    const double d = x - 1.0;
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      return 1.0 + d*(76/875.0 + d*(-431/2625.0 + d*(5858/42875.0
-         + d*(-3561/34300.0 + d*(23/294.0 - 4381/73500.0*d)))));
+   if (std::abs(d) < F_PADE_WINDOW) {
+      return pade_at_1(x, F3N_PADE_P, F3N_PADE_Q);
    }
 
    const double x2 = sqr(x);
@@ -346,11 +507,8 @@ double F4N(double x) noexcept {
       return -3.0/4.0*(-9.0 + PI2);
    }
 
-   if (is_equal_rel(x, 1.0, 0.03)) {
-      const double d = x - 1.0;
-
-      return 1.0 + sqr(d)*(-111.0/800.0 + d*(59.0/400.0 + d*(-129.0/980.0
-         + d*(177.0/1568.0 - 775.0/8064.0*d))));
+   if (std::abs(x - 1) < F_PADE_WINDOW) {
+      return pade_at_1(x, F4N_PADE_P, F4N_PADE_Q);
    }
 
    return -2.25/pow3(1.0 - x) * (
@@ -361,97 +519,6 @@ double F4N(double x) noexcept {
 
 namespace {
 
-/// number of Taylor coefficients of G3(1 + d) and G4(1 + d)
-constexpr std::size_t N_TAYLOR = 64;
-
-/// Taylor coefficients c(n) = (-1)^n/(n + 3) of G3(1 + d) = sum_n c(n) d^n
-const double G3_COEFFS[N_TAYLOR] = {
-   +0.33333333333333331 , -0.25                , +0.20000000000000001 , -0.16666666666666666 ,
-   +0.14285714285714285 , -0.125               , +0.1111111111111111  , -0.10000000000000001 ,
-   +0.090909090909090912, -0.083333333333333329, +0.076923076923076927, -0.071428571428571425,
-   +0.066666666666666666, -0.0625              , +0.058823529411764705, -0.055555555555555552,
-   +0.052631578947368418, -0.050000000000000003, +0.047619047619047616, -0.045454545454545456,
-   +0.043478260869565216, -0.041666666666666664, +0.040000000000000001, -0.038461538461538464,
-   +0.037037037037037035, -0.035714285714285712, +0.034482758620689655, -0.033333333333333333,
-   +0.032258064516129031, -0.03125             , +0.030303030303030304, -0.029411764705882353,
-   +0.028571428571428571, -0.027777777777777776, +0.027027027027027029, -0.026315789473684209,
-   +0.02564102564102564 , -0.025000000000000001, +0.024390243902439025, -0.023809523809523808,
-   +0.023255813953488372, -0.022727272727272728, +0.022222222222222223, -0.021739130434782608,
-   +0.021276595744680851, -0.020833333333333332, +0.020408163265306121, -0.02                ,
-   +0.019607843137254902, -0.019230769230769232, +0.018867924528301886, -0.018518518518518517,
-   +0.018181818181818181, -0.017857142857142856, +0.017543859649122806, -0.017241379310344827,
-   +0.016949152542372881, -0.016666666666666666, +0.016393442622950821, -0.016129032258064516,
-   +0.015873015873015872, -0.015625            , +0.015384615384615385, -0.015151515151515152
-};
-
-/// Taylor coefficients c(n) = (-1)^n/((n + 2)(n + 3)) of G4(1 + d) = sum_n c(n) d^n
-const double G4_COEFFS[N_TAYLOR] = {
-   +0.16666666666666666   , -0.083333333333333329  , +0.050000000000000003  , -0.033333333333333333  ,
-   +0.023809523809523808  , -0.017857142857142856  , +0.013888888888888888  , -0.011111111111111112  ,
-   +0.0090909090909090905 , -0.007575757575757576  , +0.00641025641025641   , -0.0054945054945054949 ,
-   +0.0047619047619047623 , -0.0041666666666666666 , +0.0036764705882352941 , -0.0032679738562091504 ,
-   +0.0029239766081871343 , -0.002631578947368421  , +0.0023809523809523812 , -0.0021645021645021645 ,
-   +0.001976284584980237  , -0.0018115942028985507 , +0.0016666666666666668 , -0.0015384615384615385 ,
-   +0.0014245014245014246 , -0.0013227513227513227 , +0.0012315270935960591 , -0.0011494252873563218 ,
-   +0.0010752688172043011 , -0.0010080645161290322 , +0.000946969696969697  , -0.00089126559714795004,
-   +0.00084033613445378156, -0.00079365079365079365, +0.00075075075075075074, -0.00071123755334281653,
-   +0.00067476383265856947, -0.00064102564102564103, +0.00060975609756097561, -0.00058072009291521487,
-   +0.00055370985603543741, -0.00052854122621564484, +0.00050505050505050505, -0.00048309178743961351,
-   +0.00046253469010175765, -0.00044326241134751772, +0.00042517006802721087, -0.00040816326530612246,
-   +0.00039215686274509802, -0.00037707390648567121, +0.00036284470246734398, -0.00034940600978336826,
-   +0.00033670033670033672, -0.00032467532467532468, +0.00031328320802005011, -0.00030248033877797946,
-   +0.00029222676797194621, -0.0002824858757062147 , +0.00027322404371584699, -0.00026441036488630354,
-   +0.00025601638504864311, -0.000248015873015873  , +0.0002403846153846154 , -0.0002331002331002331
-};
-
-/**
- * Returns the sum
- *
- *    sum_{n>=1} c(n) S(n)  with  S(n) = (a^n - b^n)/(a - b)
- *
- * for |a| < 1/2 and |b| < 1/2, where S(n) = sum_{k=0}^{n-1} a^k b^(n-1-k)
- * is calculated without cancellations by the recursion
- * S(n) = b*S(n-1) + a^(n-1).  If G(1 + d) = sum_{n>=0} c(n) d^n,
- * the result is the divided difference (G(1 + a) - G(1 + b))/(a - b).
- *
- * @note For |a|, |b| < 1/2 and |c(n)| <= 1/(n + 3) the neglected
- * terms n >= N_TAYLOR are below 1e-18.
- */
-double divided_difference_series(double a, double b, const double (&c)[N_TAYLOR]) noexcept
-{
-   const double r = std::max(std::abs(a), std::abs(b));
-   double S = 1, an = 1, sum = c[1], bound = 1;
-
-   for (std::size_t n = 2; n < N_TAYLOR; ++n) {
-      an *= a;            // a^(n-1)
-      S = b*S + an;       // S(n)
-      bound *= r;         // r^(n-1) >= |S(n)|/n
-      sum += c[n]*S;
-      if (n*bound <= 0.1*std::numeric_limits<double>::epsilon()*std::abs(sum)) {
-         break;
-      }
-   }
-
-   return sum;
-}
-
-/// returns G(1 + d) = sum_n c(n) d^n for |d| < 1/2
-double series_at_1(double d, const double (&c)[N_TAYLOR]) noexcept
-{
-   double dn = 1, sum = c[0];
-
-   for (std::size_t n = 1; n < N_TAYLOR; ++n) {
-      dn *= d;
-      const double term = c[n]*dn;
-      sum += term;
-      if (std::abs(term) <= 0.1*std::numeric_limits<double>::epsilon()*std::abs(sum)) {
-         break;
-      }
-   }
-
-   return sum;
-}
-
 /// returns log(y/x)/(y - x) for x > 0 and y > 0, stable for y ~ x
 double log_ratio_over_diff(double x, double y) noexcept
 {
@@ -461,9 +528,6 @@ double log_ratio_over_diff(double x, double y) noexcept
    }
    return std::log1p(z)/(y - x);
 }
-
-/// Fa(x,y) and Fb(x,y) use the Taylor series of G3 and G4 for |x - 1| < 0.5
-constexpr double SERIES_WINDOW = 0.5;
 
 /// Fa(x,y) and Fb(x,y) use the analytic divided differences for |x - 1| > 0.4
 constexpr double DIVIDED_DIFFERENCE_WINDOW = 0.4;
@@ -478,7 +542,7 @@ constexpr double DIVIDED_DIFFERENCE_WINDOW = 0.4;
  *    G4(x) = (x + 1)/(2 a^2) - log(x)/a^2 - log(x)/a^3,  a = x - 1,
  *
  * such that the factor (x - y) cancels exactly.  For x ~ 1 and y ~ 1
- * the Taylor series of G4 around 1 is used.
+ * the Pade approximant of G4 around 1 is used.
  */
 double Fb(double x, double y) noexcept {
    if (x < 0 || y < 0) {
@@ -495,8 +559,8 @@ double Fb(double x, double y) noexcept {
    const double a = x - 1;
    const double b = y - 1;
 
-   if (std::abs(a) < SERIES_WINDOW && std::abs(b) < SERIES_WINDOW) {
-      return -divided_difference_series(a, b, G4_COEFFS);
+   if (std::abs(a) < G_PADE_WINDOW && std::abs(b) < G_PADE_WINDOW) {
+      return -pade_divided_difference(a, b, G4_PADE_P, G4_PADE_Q);
    }
 
    if (x > 0 && std::abs(a) > DIVIDED_DIFFERENCE_WINDOW && std::abs(b) > DIVIDED_DIFFERENCE_WINDOW) {
@@ -522,7 +586,7 @@ double Fb(double x, double y) noexcept {
  *    G3(x) = (x - 3)/(2 a^2) + log(x)/a^3,  a = x - 1,
  *
  * such that the factor (x - y) cancels exactly.  For x ~ 1 and y ~ 1
- * the Taylor series of G3 around 1 is used.
+ * the Pade approximant of G3 around 1 is used.
  */
 double Fa(double x, double y) noexcept {
    if (x < 0 || y < 0) {
@@ -539,8 +603,8 @@ double Fa(double x, double y) noexcept {
    const double a = x - 1;
    const double b = y - 1;
 
-   if (std::abs(a) < SERIES_WINDOW && std::abs(b) < SERIES_WINDOW) {
-      return -divided_difference_series(a, b, G3_COEFFS);
+   if (std::abs(a) < G_PADE_WINDOW && std::abs(b) < G_PADE_WINDOW) {
+      return -pade_divided_difference(a, b, G3_PADE_P, G3_PADE_Q);
    }
 
    if (x > 0 && std::abs(a) > DIVIDED_DIFFERENCE_WINDOW && std::abs(b) > DIVIDED_DIFFERENCE_WINDOW) {
@@ -558,8 +622,8 @@ double Fa(double x, double y) noexcept {
 }
 
 double G3(double x) noexcept {
-   if (std::abs(x - 1) < 0.25) {
-      return series_at_1(x - 1, G3_COEFFS);
+   if (std::abs(x - 1) < G_PADE_WINDOW) {
+      return pade_at_1(x, G3_PADE_P, G3_PADE_Q);
    }
 
    return ((x - 1)*(x - 3) + 2*std::log(x))/(2*pow3(x - 1));
@@ -570,8 +634,8 @@ double G4(double x) noexcept {
       return 0.5; // avoid 0*log(0)
    }
 
-   if (std::abs(x - 1) < 0.25) {
-      return series_at_1(x - 1, G4_COEFFS);
+   if (std::abs(x - 1) < G_PADE_WINDOW) {
+      return pade_at_1(x, G4_PADE_P, G4_PADE_Q);
    }
 
    return ((x - 1)*(x + 1) - 2*x*std::log(x))/(2*pow3(x - 1));

@@ -5,6 +5,7 @@
 #include "read_data.hpp"
 #include <cmath>
 #include <limits>
+#include <string>
 
 #define CHECK_CLOSE(a,b,eps)                            \
    do {                                                 \
@@ -145,15 +146,15 @@ void test_1(const char* func_name, T func, double eps)
 
 TEST_CASE("test_F")
 {
-   test_1("F1C", [] (double x) { return gm2calc::F1C(x); }, 1e-9);
-   test_1("F2C", [] (double x) { return gm2calc::F2C(x); }, 1e-9);
-   test_1("F3C", [] (double x) { return gm2calc::F3C(x); }, 1e-9);
-   test_1("F4C", [] (double x) { return gm2calc::F4C(x); }, 1e-9);
+   test_1("F1C", [] (double x) { return gm2calc::F1C(x); }, 1e-12);
+   test_1("F2C", [] (double x) { return gm2calc::F2C(x); }, 1e-12);
+   test_1("F3C", [] (double x) { return gm2calc::F3C(x); }, 1e-12);
+   test_1("F4C", [] (double x) { return gm2calc::F4C(x); }, 1e-12);
 
-   test_1("F1N", [] (double x) { return gm2calc::F1N(x); }, 1e-9);
-   test_1("F2N", [] (double x) { return gm2calc::F2N(x); }, 1e-9);
-   test_1("F3N", [] (double x) { return gm2calc::F3N(x); }, 1e-9);
-   test_1("F4N", [] (double x) { return gm2calc::F4N(x); }, 1e-9);
+   test_1("F1N", [] (double x) { return gm2calc::F1N(x); }, 1e-12);
+   test_1("F2N", [] (double x) { return gm2calc::F2N(x); }, 1e-12);
+   test_1("F3N", [] (double x) { return gm2calc::F3N(x); }, 1e-12);
+   test_1("F4N", [] (double x) { return gm2calc::F4N(x); }, 1e-12);
 
    test_1("F1" , [] (double x) { return gm2calc::F1(x);  }, 1e-14);
    test_1("F1t", [] (double x) { return gm2calc::F1t(x); }, 1e-14);
@@ -427,5 +428,34 @@ TEST_CASE("test_FCWu_FCWd_degenerate")
       INFO("xu = " << d.xu << ", xd = " << d.xd << ", yu = " << d.yu << ", yd = " << d.yd);
       CHECK_CLOSE(gm2calc::FCWu(d.xu, d.xd, d.yu, d.yd, qu, qd), d.fu, eps);
       CHECK_CLOSE(gm2calc::FCWd(d.xu, d.xd, d.yu, d.yd, qu, qd), d.fd, eps);
+   }
+}
+
+// The 1-loop functions F1C, ..., F4N and G3, G4 are calculated from
+// Pade approximants around x = 1 for |x - 1| < 0.4 (F) and
+// |x - 1| < 0.5 (G).  This test checks that the Pade approximants and
+// the exact expressions agree at the boundaries of these windows.
+TEST_CASE("test_Pade_window_boundaries")
+{
+   const double eps = 1e-12;
+   const double dx = 1e-14;
+
+   struct Func { const char* name; double (*f)(double); double window; };
+
+   const Func funcs[] = {
+      {"F1C", gm2calc::F1C, 0.4}, {"F2C", gm2calc::F2C, 0.4},
+      {"F3C", gm2calc::F3C, 0.4}, {"F4C", gm2calc::F4C, 0.4},
+      {"F1N", gm2calc::F1N, 0.4}, {"F2N", gm2calc::F2N, 0.4},
+      {"F3N", gm2calc::F3N, 0.4}, {"F4N", gm2calc::F4N, 0.4},
+      {"G3" , gm2calc::G3 , 0.5}, {"G4" , gm2calc::G4 , 0.5},
+   };
+
+   for (const auto& fn: funcs) {
+      for (const double x0: {1 - fn.window, 1 + fn.window}) {
+         const double f_in = fn.f(x0*(1 + (x0 < 1 ? dx : -dx)));
+         const double f_out = fn.f(x0*(1 + (x0 < 1 ? -dx : dx)));
+         INFO(std::string(fn.name) << "(" << x0 << "): inside = " << f_in << ", outside = " << f_out);
+         CHECK_CLOSE(f_in, f_out, eps);
+      }
    }
 }
