@@ -315,6 +315,11 @@ double amu2L_F_charged(const THDM_F_parameters& thdm) noexcept
  * bosons.
  *
  * Eq (53), arxiv:1607:06292
+ *
+ * @note CP conservation is assumed, i.e. the Yukawa couplings of the
+ * neutral Higgs bosons must be real.  Complex couplings would require
+ * additional terms proportional to Im(y_f) Im(y_l), see the result
+ * for \f$\Delta a_\mu^{(1)}\f$ in arxiv:1502.04199.
  */
 double amu2L_F_neutral(const THDM_F_parameters& thdm) noexcept
 {
