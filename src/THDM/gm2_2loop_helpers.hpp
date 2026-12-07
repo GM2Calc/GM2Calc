@@ -67,6 +67,9 @@ struct THDM_F_parameters {
    Eigen::Matrix<std::complex<double>,3,3> ylH{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< y_f^S coefficients with f={e,m,τ} and S=H
    Eigen::Matrix<std::complex<double>,3,3> ylA{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< y_f^S coefficients with f={e,m,τ} and S=A
    Eigen::Matrix<std::complex<double>,3,3> ylHp{Eigen::Matrix<std::complex<double>,3,3>::Zero()};///< y_f^S coefficients with f={e,m,τ} and S=H^+
+   Eigen::Matrix<double,3,1> yuhSM{Eigen::Matrix<double,3,1>::Zero()}; ///< SM Higgs boson Yukawa couplings y_f^hSM with f={u,c,t}
+   Eigen::Matrix<double,3,1> ydhSM{Eigen::Matrix<double,3,1>::Zero()}; ///< SM Higgs boson Yukawa couplings y_f^hSM with f={d,s,b}
+   Eigen::Matrix<double,3,1> ylhSM{Eigen::Matrix<double,3,1>::Zero()}; ///< SM Higgs boson Yukawa couplings y_f^hSM with f={e,m,τ}
    Eigen::Matrix<std::complex<double>,3,3> vckm{Eigen::Matrix<std::complex<double>,3,3>::Identity()};///< CKM matrix
 };
 

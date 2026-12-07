@@ -347,10 +347,11 @@ double amu2L_F_neutral(const THDM_F_parameters& thdm) noexcept
       res += fdA(mA2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydA(i,i))*thdm.ylA(1,1))*v2/(thdm.md(i)*thdm.ml(1));
       res += flA(mA2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylA(i,i))*thdm.ylA(1,1))*v2/(thdm.ml(i)*thdm.ml(1));
 
-      // subtract hSM
-      res -= fuS(mhSM2, sqr(thdm.mu(i)), mw2, mz2);
-      res -= fdS(mhSM2, sqr(thdm.md(i)), mw2, mz2);
-      res -= flS(mhSM2, sqr(thdm.ml(i)), mw2, mz2);
+      // subtract hSM, using the same definition of the Yukawa
+      // couplings as above, such that the SM limit is exact
+      res -= fuS(mhSM2, sqr(thdm.mu(i)), mw2, mz2)*thdm.yuhSM(i)*thdm.ylhSM(1)*v2/(thdm.mu(i)*thdm.ml(1));
+      res -= fdS(mhSM2, sqr(thdm.md(i)), mw2, mz2)*thdm.ydhSM(i)*thdm.ylhSM(1)*v2/(thdm.md(i)*thdm.ml(1));
+      res -= flS(mhSM2, sqr(thdm.ml(i)), mw2, mz2)*thdm.ylhSM(i)*thdm.ylhSM(1)*v2/(thdm.ml(i)*thdm.ml(1));
    }
 
    return pref*res;

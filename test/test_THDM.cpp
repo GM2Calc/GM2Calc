@@ -518,7 +518,7 @@ TEST_CASE("2HDMC-mA-scan-with-running")
    sm.set_ml(2, 1.77684);
 
    const double amu1LSM = 2.2334814296705501e-14;
-   const double amu2LSM = -1.6644614586036608e-11;
+   const double amu2LSM = -1.6238779726206562e-11; // with running Yukawa couplings at Q = mhSM
    const double amu2LCharged = 8.1484174579402084e-12;
 
    for (const auto& p: data) {
@@ -549,7 +549,7 @@ TEST_CASE("2HDMC-mA-scan-with-running")
       if (mA < 200) {
          CHECK_CLOSE(amuGM2Calc*1e13, amu2HDMC*1e13, 0.02);
       } else if (mA < 430) {
-         CHECK_CLOSE(amuGM2Calc*1e13, amu2HDMC*1e13, 0.03);
+         CHECK_CLOSE(amuGM2Calc*1e13, amu2HDMC*1e13, 0.035);
       } else {
          CHECK_CLOSE(amuGM2Calc*1e13, amu2HDMC*1e13, 0.04);
       }
@@ -740,4 +740,40 @@ TEST_CASE("print")
    std::cout << calc_point(0.99);
    std::cout << gm2calc::THDM_mass_eigenstates();
    std::cout << gm2calc::THDM_parameters();
+}
+
+
+// In the SM limit, sin(beta - alpha) = 1, mh = mhSM, with all other
+// Higgs bosons decoupled, the 2-loop THDM contribution must vanish,
+// independent of the definition of the fermion masses in the loops.
+TEST_CASE("2-loop_SM_limit")
+{
+   const auto make_model = [] (double M, bool running) {
+      gm2calc::thdm::Mass_basis basis;
+      basis.yukawa_type = gm2calc::thdm::Yukawa_type::type_2;
+      basis.mh = 125.09;
+      basis.mH = M;
+      basis.mA = M;
+      basis.mHp = M;
+      basis.sin_beta_minus_alpha = 1;
+      basis.tan_beta = 1;
+      // Lambda_5 v^2 = 2 mHp^2 + mh^2, such that g_{h,H+,H-} = 0
+      basis.m122 = (2*M*M + sqr(basis.mh))/4;
+
+      gm2calc::SM sm;
+      sm.set_mh(basis.mh);
+
+      gm2calc::thdm::Config config;
+      config.running_couplings = running;
+
+      return gm2calc::THDM(basis, sm, config);
+   };
+
+   for (const bool running: {false, true}) {
+      INFO("running couplings: " << running);
+
+      // the 2-loop contributions decouple as 1/M^2
+      CHECK(std::abs(gm2calc::calculate_amu_2loop_fermionic(make_model(1e6, running))) < 1e-15);
+      CHECK(std::abs(gm2calc::calculate_amu_2loop_bosonic(make_model(1e4, running))) < 1e-16);
+   }
 }

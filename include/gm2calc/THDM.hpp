@@ -121,6 +121,10 @@ public:
    Eigen::Matrix<std::complex<double>,3,3> get_ylA() const;
    Eigen::Matrix<std::complex<double>,3,3> get_ylHp() const;
 
+   Eigen::Matrix<double,3,1> get_yuhSM() const;
+   Eigen::Matrix<double,3,1> get_ydhSM() const;
+   Eigen::Matrix<double,3,1> get_ylhSM() const;
+
    const SM& get_sm() const { return sm; }
 
    void set_tan_beta(double);

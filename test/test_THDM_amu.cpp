@@ -277,6 +277,9 @@ TEST_CASE("2-loop_fermionic_neutral")
    pars.ylh.diagonal() = yl;
    pars.ylH.diagonal() = yl;
    pars.ylA.diagonal() = yl;
+   pars.yuhSM = pars.mu/v;
+   pars.ydhSM = pars.md/v;
+   pars.ylhSM = pars.ml/v;
 
    const auto amu = gm2calc::thdm::amu2L_F_neutral(pars);
 

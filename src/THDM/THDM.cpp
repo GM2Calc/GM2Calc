@@ -289,6 +289,28 @@ Eigen::Matrix<std::complex<double>,3,3> THDM::get_rho_l(const Eigen::Matrix<doub
    return get_Pi_l()/cb - sqrt2*ml*get_tan_beta()/v;
 }
 
+/**
+ * Returns the SM Higgs boson Yukawa couplings to up-type quarks,
+ * \f$y_f^{h_{SM}} = m_f/v\f$, with the same fermion masses as used in
+ * the THDM Higgs boson Yukawa couplings at the scale \f$m_{h_{SM}}\f$.
+ */
+Eigen::Matrix<double,3,1> THDM::get_yuhSM() const
+{
+   return get_mu(sm.get_mh())/get_v();
+}
+
+/// Returns the SM Higgs boson Yukawa couplings to down-type quarks, see get_yuhSM().
+Eigen::Matrix<double,3,1> THDM::get_ydhSM() const
+{
+   return get_md(sm.get_mh())/get_v();
+}
+
+/// Returns the SM Higgs boson Yukawa couplings to charged leptons, see get_yuhSM().
+Eigen::Matrix<double,3,1> THDM::get_ylhSM() const
+{
+   return get_ml(sm.get_mh())/get_v();
+}
+
 Eigen::Matrix<std::complex<double>,3,3> THDM::get_yuh() const
 {
    const double cba = get_cos_beta_minus_alpha();

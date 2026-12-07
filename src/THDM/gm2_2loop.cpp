@@ -80,6 +80,9 @@ double calculate_amu_2loop_fermionic(const THDM& model)
    pars_f.ylH = model.get_ylH();
    pars_f.ylA = model.get_ylA();
    pars_f.ylHp = model.get_ylHp();
+   pars_f.yuhSM = model.get_yuhSM();
+   pars_f.ydhSM = model.get_ydhSM();
+   pars_f.ylhSM = model.get_ylhSM();
    pars_f.vckm = model.get_sm().get_ckm();
 
    return amu2L_F(pars_f);
