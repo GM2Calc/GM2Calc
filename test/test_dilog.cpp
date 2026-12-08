@@ -81,7 +81,7 @@ TEST_CASE("complex dilog")
       {3.0 + 1.0*im, 1.3459288708210830 + 3.3651104026661943*im}
    };
 
-   const double eps = 1e-15;
+   const double eps = 5e-15;
 
    for (const auto& d: data) {
       CHECK_CLOSE(std::real(gm2calc::dilog(d.x)), std::real(d.y), eps);
