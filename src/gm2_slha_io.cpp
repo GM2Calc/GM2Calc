@@ -538,6 +538,39 @@ void GM2_slha_io::fill(gm2calc::thdm::Mass_basis& basis) const
 }
 
 /**
+ * Determines whether the THDM input parameters are given in the mass
+ * basis (one of the masses mh, mH, mA, mH+ or sin(beta - alpha) is
+ * set) or in the gauge basis (one of lambda_1, ..., lambda_5 is set).
+ * The parameters lambda_6, lambda_7, tan(beta) and m_{12}^2 belong to
+ * both bases.
+ *
+ * @return basis of the THDM input parameters
+ * @throw EInvalidInput if parameters of both bases or of none are given
+ */
+THDM_basis GM2_slha_io::read_thdm_basis() const
+{
+   thdm::Mass_basis mass_basis;
+   thdm::Gauge_basis gauge_basis;
+   fill(mass_basis);
+   fill(gauge_basis);
+
+   const bool is_mass_basis =
+      mass_basis.mh != 0 || mass_basis.mH != 0 || mass_basis.mA != 0 ||
+      mass_basis.mHp != 0 || mass_basis.sin_beta_minus_alpha != 0;
+   const bool is_gauge_basis =
+      gauge_basis.lambda.head<5>().cwiseAbs().maxCoeff() != 0;
+
+   if (is_mass_basis && !is_gauge_basis) {
+      return THDM_basis::Mass;
+   }
+   if (is_gauge_basis && !is_mass_basis) {
+      return THDM_basis::Gauge;
+   }
+
+   throw EInvalidInput("Cannot distinguish between mass and gauge basis.");
+}
+
+/**
  * Reads configuration from GM2CalcConfig block
  *
  * @param config_options configuration settings

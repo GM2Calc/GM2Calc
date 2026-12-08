@@ -230,3 +230,58 @@ Block GM2CalcTHDMPilInput
       }
    }
 }
+
+
+TEST_CASE("read_thdm_basis")
+{
+   const auto read_basis = [] (const char* slha_input) {
+      std::istringstream sstr(slha_input);
+      gm2calc::GM2_slha_io slha;
+      slha.read_from_stream(sstr);
+      return slha.read_thdm_basis();
+   };
+
+   // mass basis: Higgs masses given
+   CHECK(read_basis(R"(
+Block MINPAR
+     3     3                # tan(beta)
+    16     0.2              # lambda_6
+    18     40000            # m_{12}^2
+Block MASS
+    25     125              # mh
+)") == gm2calc::THDM_basis::Mass);
+
+   // mass basis: only sin(beta - alpha) given
+   CHECK(read_basis(R"(
+Block MINPAR
+    20     0.995            # sin(beta - alpha)
+)") == gm2calc::THDM_basis::Mass);
+
+   // gauge basis: lambda_1, ..., lambda_5 given
+   CHECK(read_basis(R"(
+Block MINPAR
+     3     3                # tan(beta)
+    15     0.3              # lambda_5
+    16     0.2              # lambda_6
+    18     40000            # m_{12}^2
+)") == gm2calc::THDM_basis::Gauge);
+
+   // both bases
+   CHECK_THROWS_AS(read_basis(R"(
+Block MINPAR
+    11     0.7              # lambda_1
+Block MASS
+    25     125              # mh
+)"), gm2calc::EInvalidInput);
+
+   // no basis: lambda_6, lambda_7, tan(beta) and m_{12}^2 belong to both
+   CHECK_THROWS_AS(read_basis(R"(
+Block MINPAR
+     3     3                # tan(beta)
+    16     0.2              # lambda_6
+    17     0.1              # lambda_7
+    18     40000            # m_{12}^2
+)"), gm2calc::EInvalidInput);
+
+   CHECK_THROWS_AS(read_basis(""), gm2calc::EInvalidInput);
+}

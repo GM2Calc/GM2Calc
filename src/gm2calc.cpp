@@ -208,39 +208,30 @@ gm2calc::MSSMNoFV_onshell read_mssmnofv(const gm2calc::GM2_slha_io& slha_io,
 }
 
 /**
- * Creates the THDM from the SLHA i/o object.  The basis (mass or
- * gauge basis) is determined from the parameters that are set.
+ * Creates the THDM from the SLHA i/o object, in the basis (mass or
+ * gauge basis) in which the parameters are given.
  *
- * @throw gm2calc::EInvalidInput if both or none of the bases are given
+ * @throw gm2calc::EInvalidInput if the basis cannot be determined
  */
 gm2calc::THDM read_thdm(const gm2calc::GM2_slha_io& slha_io,
                         const Config_options& options)
 {
    gm2calc::SM sm;
-   gm2calc::thdm::Mass_basis mass_basis;
-   gm2calc::thdm::Gauge_basis gauge_basis;
    slha_io.fill(sm);
-   slha_io.fill(mass_basis);
-   slha_io.fill(gauge_basis);
 
    gm2calc::thdm::Config config;
    config.force_output = options.force_output;
    config.running_couplings = options.running_couplings;
 
-   const bool is_mass_basis =
-      mass_basis.mh != 0 || mass_basis.mH != 0 || mass_basis.mA != 0 ||
-      mass_basis.mHp != 0 || mass_basis.sin_beta_minus_alpha != 0;
-   const bool is_gauge_basis =
-      gauge_basis.lambda.head<5>().cwiseAbs().maxCoeff() != 0;
-
-   if (is_mass_basis && !is_gauge_basis) {
-      return gm2calc::THDM(mass_basis, sm, config);
-   }
-   if (is_gauge_basis && !is_mass_basis) {
-      return gm2calc::THDM(gauge_basis, sm, config);
+   if (slha_io.read_thdm_basis() == gm2calc::THDM_basis::Mass) {
+      gm2calc::thdm::Mass_basis basis;
+      slha_io.fill(basis);
+      return gm2calc::THDM(basis, sm, config);
    }
 
-   throw gm2calc::EInvalidInput("Cannot distinguish between mass and gauge basis.");
+   gm2calc::thdm::Gauge_basis basis;
+   slha_io.fill(basis);
+   return gm2calc::THDM(basis, sm, config);
 }
 
 // ====================================================================

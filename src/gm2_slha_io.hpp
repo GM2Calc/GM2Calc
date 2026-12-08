@@ -50,6 +50,9 @@ struct Gauge_basis;
 struct Mass_basis;
 }
 
+/// basis in which the THDM input parameters are given
+enum class THDM_basis { Mass, Gauge };
+
 /**
  * @class GM2_slha_io
  * @brief class for reading input files and writing SLHA output files
@@ -88,6 +91,9 @@ public:
 
    /// read THDM mass basis parameters
    void fill(thdm::Mass_basis&) const;
+
+   /// determine the basis of the THDM input parameters
+   THDM_basis read_thdm_basis() const;
 
    /// read configuration
    void fill(Config_options&) const;
