@@ -990,6 +990,8 @@ const char* error_message(gm2calc_error error)
    return (msg && msg[0] != '\0') ? msg : gm2calc_error_str(error);
 }
 
+/******************************************************************/
+
 /**
  * Returns the error message for the MSSMNoFV.  If a physical problem
  * has occurred, the generic description of the error code is
