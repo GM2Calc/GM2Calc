@@ -254,6 +254,37 @@ TEST_CASE("test_f_PS_f_S_close_to_quarter")
    }
 }
 
+// Iabc(a,b,c) close to a = b = c, where the closed formula is
+// numerically unstable, and at the boundary (c^2 - a^2)/c^2 = 0.1 of
+// the window, where the Taylor series is used.  Reference values
+// calculated with mpmath with 80 digits.
+TEST_CASE("test_Iabc_close_to_triple_degeneracy")
+{
+   struct Data { double a, b, c, I; };
+
+   const Data data[] = {
+      {499.99999975, 500.000000125, 500.0, 2.0000000003333336e-06},
+      {500.0000249999994, 499.99999249999996, 500.0, 1.999999953333336e-06},
+      {499.99974999993753, 500.0002499999375, 500.0, 2.0000000000003332e-06},
+      {500.00249999375, 500.0012499984375, 500.0, 1.999990000058333e-06},
+      {499.9749993749688, 499.9924999437492, 500.0, 2.000086671300283e-06},
+      {500.0249993750312, 500.0224994937727, 500.0, 1.999873342365979e-06},
+      {499.7499374687305, 500.1249843789051, 500.0, 2.000333583458425e-06},
+      {502.4937810560445, 497.49371855331, 500.0, 2.000033334666738e-06},
+      {474.34167537756997, 491.59604860088126, 500.0, 2.094021360964431e-06},
+      {474.3416226729423, 491.59603164929365, 500.0, 2.094021559954267e-06},
+   };
+
+   const double eps = 2e-15;
+
+   for (const auto& d: data) {
+      INFO("a = " << d.a << ", b = " << d.b << ", c = " << d.c);
+      CHECK_CLOSE(gm2calc::Iabc(d.a, d.b, d.c), d.I, eps);
+      CHECK_CLOSE(gm2calc::Iabc(d.c, d.a, d.b), d.I, eps);
+      CHECK_CLOSE(gm2calc::Iabc(d.b, d.c, d.a), d.I, eps);
+   }
+}
+
 // FPZ(x,y), FSZ(x,y) and FCWl(x,y) close to the diagonal x = y,
 // close to the removable singularity of FPZ(x,x) and FSZ(x,x) at
 // x = 1/4 and for large arguments.  Reference values calculated with

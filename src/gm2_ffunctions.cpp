@@ -656,20 +656,8 @@ double I1y(double x, double y) noexcept {
       + sqr(dx)*(1./3 + 0.5*y + yly + y2*(1./6*y - 1));
 }
 
-/// I(x,y), squared arguments, x == y, x != 0, y != 0
+/// I(x,y), squared arguments, x == y, x != 0, y != 0, y not close to 1
 double Ixx(double x, double y) noexcept {
-   const double eps_eq = 0.0001;
-
-   if (is_equal_rel(y, 1.0, eps_eq)) {
-      const double dx = x - 1;
-      const double dy = y - 1;
-      const double dy2 = sqr(dy);
-
-      return 0.5 + dx*(-1./6 + 1./12*dy - 1./20*dy2)
-         + sqr(dx)*(1./12 - 1./20*dy + 1./30*dy2)
-         - 1./6*dy + 1./12*dy2;
-   }
-
    const double y2 = sqr(y);
    const double dy = y - 1;
    const double dy2 = sqr(dy);
@@ -707,12 +695,61 @@ double Ixy(double x, double y) noexcept {
    return (x*(y - 1)*lx - y*(x - 1)*ly)/((x - 1)*(x - y)*(y - 1));
 }
 
+/// Ixyz is evaluated with Ixyz_close for (z - x) < IXYZ_CLOSE_WINDOW*z
+constexpr double IXYZ_CLOSE_WINDOW = 0.1;
+
+/**
+ * I(x,y,z) for squared arguments 0 < x <= y <= z close to each other.
+ *
+ * I(x,y,z) is the 2nd divided difference of f(t) = t*log(t).  With
+ * f^(n)(t) = (-1)^n (n-2)!/t^(n-1) its Taylor expansion around the mean
+ * m = (x + y + z)/3 reads
+ *
+ *    I(x,y,z) = 1/m sum_{k>=0} (-1)^k h_k(u)/((k + 1)(k + 2)),
+ *
+ * where u = (x - m, y - m, z - m)/m and h_k are the complete
+ * homogeneous symmetric polynomials of degree k in u.  Because of
+ * u_1 + u_2 + u_3 = 0 they obey the recursion
+ *
+ *    h_k = (u_1^2 + u_2^2 + u_3^2)/2 h_{k-2} + u_1 u_2 u_3 h_{k-3}
+ *
+ * with h_0 = 1, h_1 = 0.  The kth term is bounded by r^k/2 with r =
+ * max |u_i|.  For (z - x) < w*z with w = IXYZ_CLOSE_WINDOW one has m >
+ * x > (1 - w)*z and r <= 2/3*(z - x)/m < 2/3*w/(1 - w) ~ 0.074, so at
+ * most 16 terms are needed for double precision.
+ */
+double Ixyz_close(double x, double y, double z) noexcept {
+   const double m = (x + y + z)/3;
+   const double u1 = (x - m)/m, u2 = (y - m)/m, u3 = (z - m)/m;
+   const double r = std::max(std::abs(u1), std::abs(u3)); // u1 <= u2 <= u3
+   const double c2 = 0.5*(sqr(u1) + sqr(u2) + sqr(u3));
+   const double c3 = u1*u2*u3;
+
+   double h3 = 1, h2 = 0, h1 = c2; // h_{k-3}, h_{k-2}, h_{k-1}
+   double sum = 0.5 + h1/12;       // terms k = 0, 1, 2
+   double rk = sqr(r);             // r^(k-1)
+
+   // k < 30 guarantees termination independent of r
+   for (int k = 3; k < 30 && rk > 1e-17; ++k) {
+      const double h = c2*h2 + c3*h3;
+      sum += ((k % 2) ? -h : h)/((k + 1)*(k + 2));
+      h3 = h2; h2 = h1; h1 = h;
+      rk *= r;
+   }
+
+   return sum/m;
+}
+
 /// I(x,y,z), x, y and z are squared arguments
 double Ixyz(double x, double y, double z) noexcept {
    sort(x, y, z);
 
    if (is_zero(z, eps)) {
       return 0;
+   }
+
+   if (z - x < IXYZ_CLOSE_WINDOW*z) {
+      return Ixyz_close(x, y, z);
    }
 
    return Ixy(x/z, y/z)/z;
