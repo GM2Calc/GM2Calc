@@ -38,10 +38,10 @@ namespace gm2calc {
 
 namespace {
 
-constexpr double Pi = 3.141592653589793;
-constexpr double oneOver16PiSqr = 6.332573977646111e-3; // 1/(4 Pi)^2
-constexpr double root2 = 1.414213562373095; // Sqrt[2]
-constexpr double eps = std::numeric_limits<double>::epsilon();
+constexpr double Pi = 3.141592653589793;                 ///< Pi
+constexpr double oneOver16PiSqr = 6.332573977646111e-3;  ///< 1/(4 Pi)^2
+constexpr double root2 = 1.414213562373095;              ///< Sqrt[2]
+constexpr double eps = std::numeric_limits<double>::epsilon(); ///< machine epsilon
 
 } // anonymous namespace
 

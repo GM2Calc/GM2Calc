@@ -51,17 +51,23 @@ double gm2calc_mssmnofv_calculate_amu_2loop_non_tan_beta_resummed(const MSSMNoFV
 
 /* === 2-loop fermion/sfermion approximations === */
 
+/** calculates 2-loop leading-log approximation of the fermion/sfermion loop contributions to a_mu in the MSSMNoFV, Eq (6.5) arxiv:1311.1775 (with tan(beta) resummation) */
 double gm2calc_mssmnofv_amu2LFSfapprox(const MSSMNoFV_onshell*);
+/** calculates 2-loop leading-log approximation of the fermion/sfermion loop contributions to a_mu in the MSSMNoFV, Eq (6.5) arxiv:1311.1775 (no tan(beta) resummation) */
 double gm2calc_mssmnofv_amu2LFSfapprox_non_tan_beta_resummed(const MSSMNoFV_onshell*);
 
 /* === photonic 2-loop corrections === */
 
+/** calculates photonic 2-loop correction to the 1-loop chargino diagram in the MSSMNoFV, Eq (35) arXiv:1003.5820 */
 double gm2calc_mssmnofv_amu2LChipmPhotonic(const MSSMNoFV_onshell*);
+/** calculates photonic 2-loop correction to the 1-loop neutralino diagram in the MSSMNoFV, Eq (36) arXiv:1003.5820 */
 double gm2calc_mssmnofv_amu2LChi0Photonic(const MSSMNoFV_onshell*);
 
 /* === SUSY 2L(a) diagrams === */
 
+/** calculates 2-loop Barr-Zee contribution to a_mu with a sfermion loop in the MSSMNoFV, Eq (64) arXiv:hep-ph/0609168 */
 double gm2calc_mssmnofv_amu2LaSferm(const MSSMNoFV_onshell*);
+/** calculates 2-loop Barr-Zee contribution to a_mu with a chargino loop in the MSSMNoFV, Eq (63) arXiv:hep-ph/0609168 */
 double gm2calc_mssmnofv_amu2LaCha(const MSSMNoFV_onshell*);
 
 #ifdef __cplusplus

@@ -25,9 +25,13 @@
 #define GM2_VERSION_H
 
 /* GM2Calc version */
+/** major version number of GM2Calc */
 #define GM2CALC_VERSION_MAJOR 2
+/** minor version number of GM2Calc */
 #define GM2CALC_VERSION_MINOR 3
+/** patch version number of GM2Calc */
 #define GM2CALC_VERSION_PATCH 1
+/** GM2Calc version as a string "MAJOR.MINOR.PATCH" */
 #define GM2CALC_VERSION "2.3.1"
 
 #endif

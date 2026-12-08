@@ -50,8 +50,11 @@ public:
    void print(std::ostream&) const override;
 
    void calculate_DRbar_masses();
+   /// copies the DR-bar masses and mixing matrices to the struct of pole masses
    void copy_DRbar_masses_to_pole_masses();
+   /// enable/disable force output (print warnings instead of throwing exceptions)
    void do_force_output(bool);
+   /// returns true if force output is enabled
    bool do_force_output() const;
    void reorder_DRbar_masses();
    void reorder_pole_masses();
@@ -60,7 +63,9 @@ public:
    MSSMNoFV_onshell_physical& get_physical();
    const MSSMNoFV_onshell_problems& get_problems() const;
    MSSMNoFV_onshell_problems& get_problems();
+   /// solves the tree-level EWSB conditions for mHd2 and mHu2, returns 0 on success
    int solve_ewsb_tree_level();
+   /// solves the EWSB conditions (at tree level) for mHd2 and mHu2, returns 0 on success
    int solve_ewsb();
 
    double get_MVG() const { return MVG; }
@@ -150,80 +155,80 @@ public:
    void set_PhaseGlu(std::complex<double> PhaseGlu_) { PhaseGlu = PhaseGlu_; }
    std::complex<double> get_PhaseGlu() const { return PhaseGlu; }
 
-   double get_mass_matrix_VG() const;
-   void calculate_MVG();
-   double get_mass_matrix_Glu() const;
-   void calculate_MGlu();
-   double get_mass_matrix_VP() const;
-   void calculate_MVP();
-   double get_mass_matrix_VZ() const;
-   void calculate_MVZ();
-   double get_mass_matrix_Fd() const;
-   void calculate_MFd();
-   double get_mass_matrix_Fs() const;
-   void calculate_MFs();
-   double get_mass_matrix_Fb() const;
-   void calculate_MFb();
-   double get_mass_matrix_Fu() const;
-   void calculate_MFu();
-   double get_mass_matrix_Fc() const;
-   void calculate_MFc();
-   double get_mass_matrix_Ft() const;
-   void calculate_MFt();
-   double get_mass_matrix_Fve() const;
-   void calculate_MFve();
-   double get_mass_matrix_Fvm() const;
-   void calculate_MFvm();
-   double get_mass_matrix_Fvt() const;
-   void calculate_MFvt();
-   double get_mass_matrix_Fe() const;
-   void calculate_MFe();
-   double get_mass_matrix_Fm() const;
-   void calculate_MFm();
-   double get_mass_matrix_Ftau() const;
-   void calculate_MFtau();
-   double get_mass_matrix_SveL() const;
-   void calculate_MSveL();
-   double get_mass_matrix_SvmL() const;
-   void calculate_MSvmL();
-   double get_mass_matrix_SvtL() const;
-   void calculate_MSvtL();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Sd() const;
-   void calculate_MSd();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Su() const;
-   void calculate_MSu();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Se() const;
-   void calculate_MSe();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Sm() const;
-   void calculate_MSm();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Stau() const;
-   void calculate_MStau();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Ss() const;
-   void calculate_MSs();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Sc() const;
-   void calculate_MSc();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Sb() const;
-   void calculate_MSb();
-   Eigen::Matrix<double,2,2> get_mass_matrix_St() const;
-   void calculate_MSt();
-   Eigen::Matrix<double,2,2> get_mass_matrix_hh() const;
-   void calculate_Mhh();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Ah() const;
-   void calculate_MAh();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Hpm() const;
-   void calculate_MHpm();
-   Eigen::Matrix<double,4,4> get_mass_matrix_Chi() const;
-   void calculate_MChi();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Cha() const;
-   void calculate_MCha();
-   double get_mass_matrix_VWm() const;
-   void calculate_MVWm();
+   double get_mass_matrix_VG() const; ///< returns tree-level DR-bar squared mass matrix of the gluon
+   void calculate_MVG(); ///< calculates tree-level DR-bar mass of the gluon
+   double get_mass_matrix_Glu() const; ///< returns tree-level DR-bar mass matrix of the gluino
+   void calculate_MGlu(); ///< calculates tree-level DR-bar mass of the gluino
+   double get_mass_matrix_VP() const; ///< returns tree-level DR-bar squared mass matrix of the photon
+   void calculate_MVP(); ///< calculates tree-level DR-bar mass of the photon
+   double get_mass_matrix_VZ() const; ///< returns tree-level DR-bar squared mass matrix of the Z boson
+   void calculate_MVZ(); ///< calculates tree-level DR-bar mass of the Z boson
+   double get_mass_matrix_Fd() const; ///< returns tree-level DR-bar mass matrix of the down quark
+   void calculate_MFd(); ///< calculates tree-level DR-bar mass of the down quark
+   double get_mass_matrix_Fs() const; ///< returns tree-level DR-bar mass matrix of the strange quark
+   void calculate_MFs(); ///< calculates tree-level DR-bar mass of the strange quark
+   double get_mass_matrix_Fb() const; ///< returns tree-level DR-bar mass matrix of the bottom quark
+   void calculate_MFb(); ///< calculates tree-level DR-bar mass of the bottom quark
+   double get_mass_matrix_Fu() const; ///< returns tree-level DR-bar mass matrix of the up quark
+   void calculate_MFu(); ///< calculates tree-level DR-bar mass of the up quark
+   double get_mass_matrix_Fc() const; ///< returns tree-level DR-bar mass matrix of the charm quark
+   void calculate_MFc(); ///< calculates tree-level DR-bar mass of the charm quark
+   double get_mass_matrix_Ft() const; ///< returns tree-level DR-bar mass matrix of the top quark
+   void calculate_MFt(); ///< calculates tree-level DR-bar mass of the top quark
+   double get_mass_matrix_Fve() const; ///< returns tree-level DR-bar mass matrix of the electron neutrino
+   void calculate_MFve(); ///< calculates tree-level DR-bar mass of the electron neutrino
+   double get_mass_matrix_Fvm() const; ///< returns tree-level DR-bar mass matrix of the muon neutrino
+   void calculate_MFvm(); ///< calculates tree-level DR-bar mass of the muon neutrino
+   double get_mass_matrix_Fvt() const; ///< returns tree-level DR-bar mass matrix of the tau neutrino
+   void calculate_MFvt(); ///< calculates tree-level DR-bar mass of the tau neutrino
+   double get_mass_matrix_Fe() const; ///< returns tree-level DR-bar mass matrix of the electron
+   void calculate_MFe(); ///< calculates tree-level DR-bar mass of the electron
+   double get_mass_matrix_Fm() const; ///< returns tree-level DR-bar mass matrix of the muon
+   void calculate_MFm(); ///< calculates tree-level DR-bar mass of the muon
+   double get_mass_matrix_Ftau() const; ///< returns tree-level DR-bar mass matrix of the tau lepton
+   void calculate_MFtau(); ///< calculates tree-level DR-bar mass of the tau lepton
+   double get_mass_matrix_SveL() const; ///< returns tree-level DR-bar squared mass matrix of the electron sneutrino
+   void calculate_MSveL(); ///< calculates tree-level DR-bar mass of the electron sneutrino
+   double get_mass_matrix_SvmL() const; ///< returns tree-level DR-bar squared mass matrix of the muon sneutrino
+   void calculate_MSvmL(); ///< calculates tree-level DR-bar mass of the muon sneutrino
+   double get_mass_matrix_SvtL() const; ///< returns tree-level DR-bar squared mass matrix of the tau sneutrino
+   void calculate_MSvtL(); ///< calculates tree-level DR-bar mass of the tau sneutrino
+   Eigen::Matrix<double,2,2> get_mass_matrix_Sd() const; ///< returns tree-level DR-bar squared mass matrix of the down squarks
+   void calculate_MSd(); ///< calculates tree-level DR-bar masses and mixing matrix of the down squarks
+   Eigen::Matrix<double,2,2> get_mass_matrix_Su() const; ///< returns tree-level DR-bar squared mass matrix of the up squarks
+   void calculate_MSu(); ///< calculates tree-level DR-bar masses and mixing matrix of the up squarks
+   Eigen::Matrix<double,2,2> get_mass_matrix_Se() const; ///< returns tree-level DR-bar squared mass matrix of the selectrons
+   void calculate_MSe(); ///< calculates tree-level DR-bar masses and mixing matrix of the selectrons
+   Eigen::Matrix<double,2,2> get_mass_matrix_Sm() const; ///< returns tree-level DR-bar squared mass matrix of the smuons
+   void calculate_MSm(); ///< calculates tree-level DR-bar masses and mixing matrix of the smuons
+   Eigen::Matrix<double,2,2> get_mass_matrix_Stau() const; ///< returns tree-level DR-bar squared mass matrix of the staus
+   void calculate_MStau(); ///< calculates tree-level DR-bar masses and mixing matrix of the staus
+   Eigen::Matrix<double,2,2> get_mass_matrix_Ss() const; ///< returns tree-level DR-bar squared mass matrix of the strange squarks
+   void calculate_MSs(); ///< calculates tree-level DR-bar masses and mixing matrix of the strange squarks
+   Eigen::Matrix<double,2,2> get_mass_matrix_Sc() const; ///< returns tree-level DR-bar squared mass matrix of the charm squarks
+   void calculate_MSc(); ///< calculates tree-level DR-bar masses and mixing matrix of the charm squarks
+   Eigen::Matrix<double,2,2> get_mass_matrix_Sb() const; ///< returns tree-level DR-bar squared mass matrix of the sbottoms
+   void calculate_MSb(); ///< calculates tree-level DR-bar masses and mixing matrix of the sbottoms
+   Eigen::Matrix<double,2,2> get_mass_matrix_St() const; ///< returns tree-level DR-bar squared mass matrix of the stops
+   void calculate_MSt(); ///< calculates tree-level DR-bar masses and mixing matrix of the stops
+   Eigen::Matrix<double,2,2> get_mass_matrix_hh() const; ///< returns tree-level DR-bar squared mass matrix of the CP-even Higgs bosons
+   void calculate_Mhh(); ///< calculates tree-level DR-bar masses and mixing matrix of the CP-even Higgs bosons
+   Eigen::Matrix<double,2,2> get_mass_matrix_Ah() const; ///< returns tree-level DR-bar squared mass matrix of the CP-odd Higgs bosons (including Goldstone)
+   void calculate_MAh(); ///< calculates tree-level DR-bar masses and mixing matrix of the CP-odd Higgs bosons (including Goldstone)
+   Eigen::Matrix<double,2,2> get_mass_matrix_Hpm() const; ///< returns tree-level DR-bar squared mass matrix of the charged Higgs bosons (including Goldstone)
+   void calculate_MHpm(); ///< calculates tree-level DR-bar masses and mixing matrix of the charged Higgs bosons (including Goldstone)
+   Eigen::Matrix<double,4,4> get_mass_matrix_Chi() const; ///< returns tree-level DR-bar mass matrix of the neutralinos
+   void calculate_MChi(); ///< calculates tree-level DR-bar masses and mixing matrix of the neutralinos
+   Eigen::Matrix<double,2,2> get_mass_matrix_Cha() const; ///< returns tree-level DR-bar mass matrix of the charginos
+   void calculate_MCha(); ///< calculates tree-level DR-bar masses and mixing matrices (UM, UP) of the charginos
+   double get_mass_matrix_VWm() const; ///< returns tree-level DR-bar squared mass matrix of the W boson
+   void calculate_MVWm(); ///< calculates tree-level DR-bar mass of the W boson
 
-   double get_ewsb_eq_hh_1() const;
-   double get_ewsb_eq_hh_2() const;
+   double get_ewsb_eq_hh_1() const; ///< returns tree-level EWSB condition for the down-type Higgs field (zero if EWSB is satisfied)
+   double get_ewsb_eq_hh_2() const; ///< returns tree-level EWSB condition for the up-type Higgs field (zero if EWSB is satisfied)
 
-   double ThetaW() const;
-   double v() const;
+   double ThetaW() const; ///< returns DR-bar weak mixing angle, calculated from g1 and g2
+   double v() const;      ///< returns VEV, calculated from the W mass and g2
 
 
 private:
@@ -290,6 +295,7 @@ private:
    std::complex<double> PhaseGlu{1.0, 0.0};
 };
 
+/// prints parameters, masses and mixings to the stream
 std::ostream& operator<<(std::ostream&, const MSSMNoFV_onshell_mass_eigenstates&);
 
 } // namespace gm2calc

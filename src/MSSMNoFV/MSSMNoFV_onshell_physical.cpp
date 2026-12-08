@@ -34,6 +34,16 @@ namespace gm2calc {
 
 namespace {
 
+/**
+ * Converts the masses and mixing matrix of Majorana fermions from the
+ * SLHA convention (real mixing matrix, masses may be negative) to the
+ * HK convention (positive masses, complex mixing matrix): Each row of
+ * the mixing matrix that belongs to a negative mass is multiplied by
+ * i and the mass is made positive.
+ *
+ * @param m masses
+ * @param z mixing matrix
+ */
 template<int N>
 void convert_symmetric_fermion_mixings_to_hk(Eigen::Array<double, N, 1>& m,
                                              Eigen::Matrix<std::complex<double>, N, N>& z)
@@ -46,6 +56,17 @@ void convert_symmetric_fermion_mixings_to_hk(Eigen::Array<double, N, 1>& m,
    }
 }
 
+/**
+ * Converts the masses and mixing matrix of Majorana fermions from the
+ * HK convention (positive masses, complex mixing matrix) to the SLHA
+ * convention (real mixing matrix, masses may be negative): Each row
+ * of the mixing matrix with non-zero imaginary parts is multiplied by
+ * i, which makes a purely imaginary row real, and the sign of the
+ * corresponding mass is flipped.
+ *
+ * @param m masses
+ * @param z mixing matrix
+ */
 template<int N>
 void convert_symmetric_fermion_mixings_to_slha(Eigen::Array<double, N, 1>& m,
                                                Eigen::Matrix<std::complex<double>, N, N>& z)

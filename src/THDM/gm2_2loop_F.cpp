@@ -36,27 +36,30 @@ namespace thdm {
 
 namespace {
 
+/// SM parameters for the fermionic 2-loop contributions
 struct F_sm_pars {
    double mw2{}; ///< squared W boson mass
    double mz2{}; ///< squared Z boson mass
 };
 
+/// fermion quantum numbers for the 2-loop contributions with a neutral Higgs boson, f = fermion in the loop, l = external lepton
 struct F_neut_pars {
    double qf{};  ///< electromagnetic charge of fermion f
    double ql{};  ///< electromagnetic charge of fermion l
-   double t3f{}; ///< SU(2)_L charge of ferimon f
-   double t3l{}; ///< SU(2)_L charge of ferimon l
+   double t3f{}; ///< SU(2)_L charge of fermion f
+   double t3l{}; ///< SU(2)_L charge of fermion l
    double nc{};  ///< number of colors of fermion f
 };
 
+/// fermion quantum numbers for the 2-loop contributions with a charged Higgs boson
 struct F_char_pars {
-   double qd{};  ///< electromagnetic charge of up-type fermion
-   double qu{};  ///< electromagnetic charge of down-type fermion
+   double qd{};  ///< electromagnetic charge of down-type fermion
+   double qu{};  ///< electromagnetic charge of up-type fermion
    double nc{};  ///< number of colors
 };
 
-const double pi = 3.1415926535897932;
-const double pi2 = 9.8696044010893586; // Pi^2
+const double pi = 3.1415926535897932;  ///< Pi
+const double pi2 = 9.8696044010893586; ///< Pi^2
 const double q_u =  2.0/3.0;  ///< electric charge of up-type quarks
 const double q_d = -1.0/3.0;  ///< electric charge of down-type quarks
 const double q_v =  0.0;      ///< electric charge of up-type leptons
@@ -65,6 +68,7 @@ const double t3_u = +0.5;     ///< SU(2)_L charge of up-type quark
 const double t3_d = -0.5;     ///< SU(2)_L charge of down-type quark
 const double t3_l = -0.5;     ///< SU(2)_L charge of charged lepton
 
+/// returns the square of x
 double sqr(double x) noexcept { return x*x; }
 
 /**
@@ -79,6 +83,10 @@ double over_mass(double f, double m) noexcept
    return m == 0 ? 0 : f/m;
 }
 
+/**
+ * Returns the squared SM-like VEV, \f$v^2 = 4 M_W^2/g_2^2\f$, with
+ * \f$g_2 = e/s_W\f$ and the on-shell weak mixing angle \f$s_W^2 = 1 - M_W^2/M_Z^2\f$.
+ */
 double calc_v2(const THDM_F_parameters& thdm) noexcept
 {
    const double mw2 = sqr(thdm.mw);
@@ -103,6 +111,14 @@ double FA(double ms2, double mf2) noexcept
    return 0.5/x*f_PS(x);
 }
 
+/**
+ * Barr-Zee loop function with fermion loop and CP-even Higgs boson
+ * and Z boson mediators, Eq (55), arxiv:1607.06292, see FSZ().
+ *
+ * @param mf2 squared mass of the fermion in the loop
+ * @param ms2 squared mass of the CP-even Higgs boson
+ * @param mz2 squared Z boson mass
+ */
 double FHZ(double mf2, double ms2, double mz2) noexcept
 {
    const double x = mf2/ms2;
@@ -110,6 +126,14 @@ double FHZ(double mf2, double ms2, double mz2) noexcept
    return FSZ(x, y);
 }
 
+/**
+ * Barr-Zee loop function with fermion loop and CP-odd Higgs boson and
+ * Z boson mediators, Eq (55), arxiv:1607.06292, see FPZ().
+ *
+ * @param mf2 squared mass of the fermion in the loop
+ * @param ms2 squared mass of the CP-odd Higgs boson
+ * @param mz2 squared Z boson mass
+ */
 double FAZ(double mf2, double ms2, double mz2) noexcept
 {
    const double x = mf2/ms2;

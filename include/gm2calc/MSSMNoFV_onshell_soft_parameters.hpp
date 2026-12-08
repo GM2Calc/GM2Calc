@@ -95,22 +95,23 @@ public:
 
 
 protected:
-   Eigen::Matrix<double,3,3> TYd{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> TYe{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> TYu{Eigen::Matrix<double,3,3>::Zero()};
-   double BMu{0.0};
-   Eigen::Matrix<double,3,3> mq2{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> ml2{Eigen::Matrix<double,3,3>::Zero()};
-   double mHd2{0.0};
-   double mHu2{0.0};
-   Eigen::Matrix<double,3,3> md2{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> mu2{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> me2{Eigen::Matrix<double,3,3>::Zero()};
-   double MassB{0.0};
-   double MassWB{0.0};
-   double MassG{0.0};
+   Eigen::Matrix<double,3,3> TYd{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear down-type squark coupling matrix T_d = A_d Y_d (in GeV)
+   Eigen::Matrix<double,3,3> TYe{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear slepton coupling matrix T_e = A_e Y_e (in GeV)
+   Eigen::Matrix<double,3,3> TYu{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear up-type squark coupling matrix T_u = A_u Y_u (in GeV)
+   double BMu{0.0}; ///< soft-breaking bilinear Higgs coupling B mu (in GeV^2)
+   Eigen::Matrix<double,3,3> mq2{Eigen::Matrix<double,3,3>::Zero()}; ///< soft-breaking left-handed squark mass parameters squared (in GeV^2)
+   Eigen::Matrix<double,3,3> ml2{Eigen::Matrix<double,3,3>::Zero()}; ///< soft-breaking left-handed slepton mass parameters squared (in GeV^2)
+   double mHd2{0.0}; ///< soft-breaking down-type Higgs mass parameter squared (in GeV^2)
+   double mHu2{0.0}; ///< soft-breaking up-type Higgs mass parameter squared (in GeV^2)
+   Eigen::Matrix<double,3,3> md2{Eigen::Matrix<double,3,3>::Zero()}; ///< soft-breaking right-handed down-type squark mass parameters squared (in GeV^2)
+   Eigen::Matrix<double,3,3> mu2{Eigen::Matrix<double,3,3>::Zero()}; ///< soft-breaking right-handed up-type squark mass parameters squared (in GeV^2)
+   Eigen::Matrix<double,3,3> me2{Eigen::Matrix<double,3,3>::Zero()}; ///< soft-breaking right-handed slepton mass parameters squared (in GeV^2)
+   double MassB{0.0}; ///< bino mass parameter M1 (in GeV)
+   double MassWB{0.0}; ///< wino mass parameter M2 (in GeV)
+   double MassG{0.0}; ///< gluino mass parameter M3 (in GeV)
 };
 
+/// prints the SUSY and soft-breaking parameters to the stream
 std::ostream& operator<<(std::ostream&, const MSSMNoFV_onshell_soft_parameters&);
 
 } // namespace gm2calc

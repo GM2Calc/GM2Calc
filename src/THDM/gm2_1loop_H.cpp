@@ -34,9 +34,10 @@ namespace thdm {
 
 namespace {
 
-const double pi = 3.1415926535897932;
-const double pi2 = 9.8696044010893586; // Pi^2
+const double pi = 3.1415926535897932;  ///< Pi
+const double pi2 = 9.8696044010893586; ///< Pi^2
 
+/// returns the square of x
 double sqr(double x) noexcept { return x*x; }
 
 /// Eq.(28), arxiv:1607.06292
@@ -57,6 +58,20 @@ double FHp(double x) noexcept
    return -F1N(x)/12;
 }
 
+/**
+ * Coefficient of the 1-loop contribution of a CP-even Higgs boson S
+ * with an internal charged lepton of generation gen.  The
+ * contribution to a_mu is \f$m_\mu^2 A_S/(8\pi^2 m_S^2)\f$, see
+ * amu1L().  The term \f$\propto m_l/m_\mu\f$ stems from the
+ * chirality flip on the internal lepton line.
+ *
+ * @param gen generation of the internal charged lepton (0, 1, 2)
+ * @param ml charged lepton masses
+ * @param mS2 squared mass of the Higgs boson S
+ * @param y Yukawa coupling matrix of S to charged leptons
+ *
+ * @return coefficient \f$A_S\f$
+ */
 double AS(int gen, const Eigen::Matrix<double,3,1>& ml, double mS2, const Eigen::Matrix<std::complex<double>,3,3>& y) noexcept
 {
    const auto x = sqr(ml(gen))/mS2;
@@ -67,6 +82,18 @@ double AS(int gen, const Eigen::Matrix<double,3,1>& ml, double mS2, const Eigen:
       + std::real(y2)*ml(gen)/ml(1)*F2C(x)/3;
 }
 
+/**
+ * Coefficient of the 1-loop contribution of the CP-odd Higgs boson A
+ * with an internal charged lepton of generation gen, see AS().  The
+ * chirality-flip term has the opposite sign compared to AS().
+ *
+ * @param gen generation of the internal charged lepton (0, 1, 2)
+ * @param ml charged lepton masses
+ * @param mS2 squared mass of the CP-odd Higgs boson
+ * @param y Yukawa coupling matrix of A to charged leptons
+ *
+ * @return coefficient \f$A_A\f$
+ */
 double AA(int gen, const Eigen::Matrix<double,3,1>& ml, double mS2, const Eigen::Matrix<std::complex<double>,3,3>& y) noexcept
 {
    const auto x = sqr(ml(gen))/mS2;
@@ -77,6 +104,17 @@ double AA(int gen, const Eigen::Matrix<double,3,1>& ml, double mS2, const Eigen:
       - std::real(y2)*ml(gen)/ml(1)*F2C(x)/3;
 }
 
+/**
+ * Coefficient of the 1-loop contribution of the charged Higgs boson
+ * \f$H^\pm\f$ with an internal neutrino of generation gen, see AS().
+ *
+ * @param gen generation of the internal neutrino (0, 1, 2)
+ * @param mv neutrino masses
+ * @param mS2 squared mass of the charged Higgs boson
+ * @param y Yukawa coupling matrix of \f$H^\pm\f$ to leptons
+ *
+ * @return coefficient \f$A_{H^\pm}\f$
+ */
 double AHp(int gen, const Eigen::Matrix<double,3,1>& mv, double mS2, const Eigen::Matrix<std::complex<double>,3,3>& y) noexcept
 {
    return -std::norm(y(gen, 1))/48*(

@@ -29,7 +29,9 @@
 extern "C" {
 #endif
 
+/** THDM handle */
 typedef struct gm2calc_THDM gm2calc_THDM;
+/** MSSMNoFV handle */
 typedef struct MSSMNoFV_onshell MSSMNoFV_onshell;
 
 /** calculates uncertainty for amu(0-loop) */

@@ -35,83 +35,87 @@ extern "C" {
 
 /** THDM configuration options */
 struct gm2calc_THDM_config {
-   int force_output;
-   int running_couplings;
+   int force_output; /**< force output (0 or 1): print warnings instead of returning an error */
+   int running_couplings; /**< use running couplings (0 or 1) */
 };
+/** THDM configuration options */
 typedef struct gm2calc_THDM_config gm2calc_THDM_config;
 
-/** create a new config */
+/** sets the configuration options to their default values */
 void gm2calc_thdm_config_set_to_default(gm2calc_THDM_config*);
 
 /** general THDM handle */
 struct gm2calc_THDM;
+/** general THDM handle */
 typedef struct gm2calc_THDM gm2calc_THDM;
 
-/** Yukawa schemes */
+/** Yukawa types, see Table 1 in arxiv:1607.06292 */
 typedef enum {
-   gm2calc_THDM_type_1 = 1,
-   gm2calc_THDM_type_2,
-   gm2calc_THDM_type_X,
-   gm2calc_THDM_type_Y,
-   gm2calc_THDM_aligned,
-   gm2calc_THDM_general,
+   gm2calc_THDM_type_1 = 1, /**< type I */
+   gm2calc_THDM_type_2,     /**< type II */
+   gm2calc_THDM_type_X,     /**< type X (lepton-specific) */
+   gm2calc_THDM_type_Y,     /**< type Y (flipped) */
+   gm2calc_THDM_aligned,    /**< flavour-aligned THDM */
+   gm2calc_THDM_general,    /**< general THDM */
 } gm2calc_THDM_yukawa_type;
 
 /** convert int to gm2calc_THDM_yukawa_type */
 gm2calc_THDM_yukawa_type int_to_c_yukawa_type(int);
 
-/** general THDM general basis input */
+/** THDM input parameters in the gauge basis */
 struct gm2calc_THDM_gauge_basis {
-   gm2calc_THDM_yukawa_type yukawa_type;
-   double lambda[7];
-   double tan_beta;
-   double m122;
-   double zeta_u;
-   double zeta_d;
-   double zeta_l;
-   double Delta_u[3][3];
-   double Delta_d[3][3];
-   double Delta_l[3][3];
-   double Pi_u[3][3];
-   double Pi_d[3][3];
-   double Pi_l[3][3];
+   gm2calc_THDM_yukawa_type yukawa_type; /**< Yukawa type */
+   double lambda[7]; /**< quartic couplings lambda_1, ..., lambda_7 */
+   double tan_beta; /**< ratio of the VEVs, v2/v1 */
+   double m122; /**< soft Z_2 breaking mass parameter m_{12}^2 (in GeV^2) */
+   double zeta_u; /**< alignment parameter zeta_u (aligned THDM) */
+   double zeta_d; /**< alignment parameter zeta_d (aligned THDM) */
+   double zeta_l; /**< alignment parameter zeta_l (aligned THDM) */
+   double Delta_u[3][3]; /**< deviation from alignment of the up-type quark Yukawa couplings (Yukawa types 1-5) */
+   double Delta_d[3][3]; /**< deviation from alignment of the down-type quark Yukawa couplings (Yukawa types 1-5) */
+   double Delta_l[3][3]; /**< deviation from alignment of the charged lepton Yukawa couplings (Yukawa types 1-5) */
+   double Pi_u[3][3]; /**< Yukawa couplings of the second Higgs doublet to up-type quarks (general THDM) */
+   double Pi_d[3][3]; /**< Yukawa couplings of the second Higgs doublet to down-type quarks (general THDM) */
+   double Pi_l[3][3]; /**< Yukawa couplings of the second Higgs doublet to charged leptons (general THDM) */
 };
+/** THDM input parameters in the gauge basis */
 typedef struct gm2calc_THDM_gauge_basis gm2calc_THDM_gauge_basis;
 
-/** general THDM physical basis input */
+/** THDM input parameters in the mass basis */
 struct gm2calc_THDM_mass_basis {
-   gm2calc_THDM_yukawa_type yukawa_type;
-   double mh;
-   double mH;
-   double mA;
-   double mHp;
-   double sin_beta_minus_alpha;
-   double lambda_6;
-   double lambda_7;
-   double tan_beta;
-   double m122;
-   double zeta_u;
-   double zeta_d;
-   double zeta_l;
-   double Delta_u[3][3];
-   double Delta_d[3][3];
-   double Delta_l[3][3];
-   double Pi_u[3][3];
-   double Pi_d[3][3];
-   double Pi_l[3][3];
+   gm2calc_THDM_yukawa_type yukawa_type; /**< Yukawa type */
+   double mh; /**< mass of the light CP-even Higgs boson (in GeV) */
+   double mH; /**< mass of the heavy CP-even Higgs boson (in GeV) */
+   double mA; /**< mass of the CP-odd Higgs boson (in GeV) */
+   double mHp; /**< mass of the charged Higgs boson (in GeV) */
+   double sin_beta_minus_alpha; /**< sin(beta - alpha) */
+   double lambda_6; /**< quartic coupling lambda_6 */
+   double lambda_7; /**< quartic coupling lambda_7 */
+   double tan_beta; /**< ratio of the VEVs, v2/v1 */
+   double m122; /**< soft Z_2 breaking mass parameter m_{12}^2 (in GeV^2) */
+   double zeta_u; /**< alignment parameter zeta_u (aligned THDM) */
+   double zeta_d; /**< alignment parameter zeta_d (aligned THDM) */
+   double zeta_l; /**< alignment parameter zeta_l (aligned THDM) */
+   double Delta_u[3][3]; /**< deviation from alignment of the up-type quark Yukawa couplings (Yukawa types 1-5) */
+   double Delta_d[3][3]; /**< deviation from alignment of the down-type quark Yukawa couplings (Yukawa types 1-5) */
+   double Delta_l[3][3]; /**< deviation from alignment of the charged lepton Yukawa couplings (Yukawa types 1-5) */
+   double Pi_u[3][3]; /**< Yukawa couplings of the second Higgs doublet to up-type quarks (general THDM) */
+   double Pi_d[3][3]; /**< Yukawa couplings of the second Higgs doublet to down-type quarks (general THDM) */
+   double Pi_l[3][3]; /**< Yukawa couplings of the second Higgs doublet to charged leptons (general THDM) */
 };
+/** THDM input parameters in the mass basis */
 typedef struct gm2calc_THDM_mass_basis gm2calc_THDM_mass_basis;
 
 struct gm2calc_SM;
 typedef struct gm2calc_SM gm2calc_SM;
 
-/** allocate new general THDM model with general basis input */
+/** allocates a new THDM from input parameters in the gauge basis, returns an error code */
 gm2calc_error gm2calc_thdm_new_with_gauge_basis(gm2calc_THDM**, const gm2calc_THDM_gauge_basis*, const gm2calc_SM*, const gm2calc_THDM_config*);
 
-/** allocate new general THDM model with physical basis input */
+/** allocates a new THDM from input parameters in the mass basis, returns an error code */
 gm2calc_error gm2calc_thdm_new_with_mass_basis(gm2calc_THDM**, const gm2calc_THDM_mass_basis*, const gm2calc_SM*, const gm2calc_THDM_config*);
 
-/** delete general THDM model */
+/** deletes a THDM */
 void gm2calc_thdm_free(gm2calc_THDM*);
 
 #ifdef __cplusplus

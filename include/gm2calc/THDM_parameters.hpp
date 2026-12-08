@@ -95,29 +95,30 @@ public:
    std::complex<double> get_Pi_l(int i, int k) const { return Pi_l(i,k); }
 
 protected:
-   double g1{0.0};
-   double g2{0.0};
-   double g3{0.0};
-   double lambda6{0.0};
-   double lambda5{0.0};
-   double lambda7{0.0};
-   double lambda1{0.0};
-   double lambda4{0.0};
-   double lambda3{0.0};
-   double lambda2{0.0};
-   double m122{0.0};
-   double m112{0.0};
-   double m222{0.0};
-   double v1{0.0};
-   double v2{0.0};
-   Eigen::Matrix<std::complex<double>,3,3> Gamma_u{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
-   Eigen::Matrix<std::complex<double>,3,3> Pi_u{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
-   Eigen::Matrix<std::complex<double>,3,3> Gamma_d{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
-   Eigen::Matrix<std::complex<double>,3,3> Gamma_l{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
-   Eigen::Matrix<std::complex<double>,3,3> Pi_d{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
-   Eigen::Matrix<std::complex<double>,3,3> Pi_l{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
+   double g1{0.0}; ///< U(1)_Y gauge coupling (GUT normalized)
+   double g2{0.0}; ///< SU(2)_L gauge coupling
+   double g3{0.0}; ///< SU(3)_C gauge coupling
+   double lambda6{0.0}; ///< quartic coupling lambda_6
+   double lambda5{0.0}; ///< quartic coupling lambda_5
+   double lambda7{0.0}; ///< quartic coupling lambda_7
+   double lambda1{0.0}; ///< quartic coupling lambda_1
+   double lambda4{0.0}; ///< quartic coupling lambda_4
+   double lambda3{0.0}; ///< quartic coupling lambda_3
+   double lambda2{0.0}; ///< quartic coupling lambda_2
+   double m122{0.0}; ///< soft Z_2 breaking mass parameter m_{12}^2 (in GeV^2)
+   double m112{0.0}; ///< mass parameter m_{11}^2 of the first Higgs doublet (in GeV^2)
+   double m222{0.0}; ///< mass parameter m_{22}^2 of the second Higgs doublet (in GeV^2)
+   double v1{0.0}; ///< VEV of the first Higgs doublet (in GeV)
+   double v2{0.0}; ///< VEV of the second Higgs doublet (in GeV)
+   Eigen::Matrix<std::complex<double>,3,3> Gamma_u{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the first Higgs doublet to up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> Pi_u{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> Gamma_d{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the first Higgs doublet to down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> Gamma_l{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the first Higgs doublet to charged leptons
+   Eigen::Matrix<std::complex<double>,3,3> Pi_d{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> Pi_l{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to charged leptons
 };
 
+/// prints the THDM parameters to the stream
 std::ostream& operator<<(std::ostream&, const THDM_parameters&);
 
 } // namespace gm2calc

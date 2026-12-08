@@ -46,9 +46,9 @@
 namespace gm2calc {
 
 namespace {
-   const double Pi = 3.141592653589793;
-   const double eps = std::numeric_limits<double>::epsilon();
-   const double root2 = 1.414213562373095; // Sqrt[2]
+   const double Pi = 3.141592653589793;  ///< Pi
+   const double eps = std::numeric_limits<double>::epsilon(); ///< machine epsilon
+   const double root2 = 1.414213562373095; ///< Sqrt[2]
 
    /// calculates gauge coupling from alpha
    double calculate_e(double alpha) {
@@ -268,6 +268,7 @@ void MSSMNoFV_onshell::convert_to_non_tan_beta_resummed()
 
 void MSSMNoFV_onshell::check_input() const
 {
+// if cond is true: prints warning msg with force output, otherwise throws EInvalidInput(msg)
 #define WARN_OR_THROW_IF(cond,msg)                      \
    if (cond) {                                          \
       if (do_force_output()) {                          \
@@ -277,6 +278,7 @@ void MSSMNoFV_onshell::check_input() const
       }                                                 \
    }
 
+// calls WARN_OR_THROW_IF if the parameter get_##mass() is zero
 #define WARN_OR_THROW_IF_ZERO(mass,msg)                         \
    WARN_OR_THROW_IF(is_zero(get_##mass(), eps), msg)
 
@@ -414,15 +416,18 @@ void MSSMNoFV_onshell::copy_susy_masses_to_pole()
    // if pole masses are zero, interpret the tree-level masses as pole
    // masses
 
+// copies the tree-level mass m to the pole mass, if the pole mass is zero
 #define COPY_IF_ZERO_0(m)                                               \
    if (is_zero(get_physical().m, eps)) {                                \
       get_physical().m = get_##m();                                     \
    }
+// copies the tree-level mass m and mixing matrix z to the pole mass and mixing matrix, if the pole mass is zero
 #define COPY_IF_ZERO_1(m,z)                                             \
    if (is_zero(get_physical().m, eps)) {                                \
       get_physical().m = get_##m();                                     \
       get_physical().z = get_##z();                                     \
    }
+// copies the tree-level mass m and mixing matrices u, v to the pole mass and mixing matrices, if the pole mass is zero
 #define COPY_IF_ZERO_2(m,u,v)                                           \
    if (is_zero(get_physical().m, eps)) {                                \
       get_physical().m = get_##m();                                     \

@@ -39,21 +39,21 @@ namespace gm2calc {
 
 /**
  * @class THDM_mass_eigenstates
- * @brief model class with routines for determing masses and mixinga and EWSB
+ * @brief model class with routines for determining masses, mixings and EWSB
  */
 class THDM_mass_eigenstates : public THDM_parameters
 {
 public:
-   void print(std::ostream&) const;
+   void print(std::ostream&) const; ///< prints parameters, masses and mixings to the stream
 
-   void calculate_MSbar_masses();
+   void calculate_MSbar_masses(); ///< calculates the tree-level MS-bar masses and mixings of all particles
 
-   void do_force_output(bool);
-   bool do_force_output() const;
-   void reorder_MSbar_masses();
-   const THDM_problems& get_problems() const;
-   int solve_ewsb_tree_level();
-   int solve_ewsb();
+   void do_force_output(bool);       ///< enable/disable force output (print warnings instead of throwing exceptions)
+   bool do_force_output() const;     ///< returns true if force output is enabled
+   void reorder_MSbar_masses();      ///< moves the Goldstone bosons to index 0 of the CP-odd and charged Higgs multiplets
+   const THDM_problems& get_problems() const; ///< returns problems and warnings
+   int solve_ewsb_tree_level();      ///< solves the tree-level EWSB conditions for m112 and m222, returns 0 on success
+   int solve_ewsb();                 ///< solves the EWSB conditions (at tree level) for m112 and m222, returns 0 on success
 
    /// gluon mass
    double get_MVG() const { return MVG; }
@@ -104,21 +104,21 @@ public:
    const Eigen::Matrix<double,2,2>& get_ZP() const { return ZP; }
    /// charged Higgs boson mixing matrix element
    double get_ZP(int i, int k) const { return ZP(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Vd() const { return Vd; }
-   std::complex<double> get_Vd(int i, int k) const { return Vd(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Ud() const { return Ud; }
-   std::complex<double> get_Ud(int i, int k) const { return Ud(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Vu() const { return Vu; }
-   std::complex<double> get_Vu(int i, int k) const { return Vu(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Uu() const { return Uu; }
-   std::complex<double> get_Uu(int i, int k) const { return Uu(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Ve() const { return Ve; }
-   std::complex<double> get_Ve(int i, int k) const { return Ve(i,k); }
-   const Eigen::Matrix<std::complex<double>,3,3>& get_Ue() const { return Ue; }
-   std::complex<double> get_Ue(int i, int k) const { return Ue(i,k); }
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Vd() const { return Vd; } ///< left-handed down-type quark mixing matrix
+   std::complex<double> get_Vd(int i, int k) const { return Vd(i,k); } ///< left-handed down-type quark mixing matrix element
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Ud() const { return Ud; } ///< right-handed down-type quark mixing matrix
+   std::complex<double> get_Ud(int i, int k) const { return Ud(i,k); } ///< right-handed down-type quark mixing matrix element
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Vu() const { return Vu; } ///< left-handed up-type quark mixing matrix
+   std::complex<double> get_Vu(int i, int k) const { return Vu(i,k); } ///< left-handed up-type quark mixing matrix element
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Uu() const { return Uu; } ///< right-handed up-type quark mixing matrix
+   std::complex<double> get_Uu(int i, int k) const { return Uu(i,k); } ///< right-handed up-type quark mixing matrix element
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Ve() const { return Ve; } ///< left-handed charged lepton mixing matrix
+   std::complex<double> get_Ve(int i, int k) const { return Ve(i,k); } ///< left-handed charged lepton mixing matrix element
+   const Eigen::Matrix<std::complex<double>,3,3>& get_Ue() const { return Ue; } ///< right-handed charged lepton mixing matrix
+   std::complex<double> get_Ue(int i, int k) const { return Ue(i,k); } ///< right-handed charged lepton mixing matrix element
 
-   double get_ewsb_eq_hh_1() const;
-   double get_ewsb_eq_hh_2() const;
+   double get_ewsb_eq_hh_1() const; ///< returns tree-level EWSB condition for the first Higgs doublet (zero if EWSB is satisfied)
+   double get_ewsb_eq_hh_2() const; ///< returns tree-level EWSB condition for the second Higgs doublet (zero if EWSB is satisfied)
 
    double get_sin_beta() const;   ///< sin(beta)
    double get_cos_beta() const;   ///< cos(beta)
@@ -142,27 +142,27 @@ public:
    void set_alpha_em_and_cw(double, double);
 
 protected:
-   void calculate_boson_masses();
-   void calculate_fermion_masses();
+   void calculate_boson_masses();   ///< calculates the boson masses and mixings (after solving the EWSB conditions)
+   void calculate_fermion_masses(); ///< calculates the fermion masses and mixings
 
-   double get_mass_matrix_VZ() const;
-   void calculate_MVZ();
-   double get_mass_matrix_VWm() const;
-   void calculate_MVWm();
-   Eigen::Matrix<double,3,3> get_mass_matrix_Fv() const;
-   void calculate_MFv();
-   Eigen::Matrix<double,2,2> get_mass_matrix_hh() const;
-   void calculate_Mhh();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Ah() const;
-   void calculate_MAh();
-   Eigen::Matrix<double,2,2> get_mass_matrix_Hm() const;
-   void calculate_MHm();
-   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fd() const;
-   void calculate_MFd();
-   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fu() const;
-   void calculate_MFu();
-   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fe() const;
-   void calculate_MFe();
+   double get_mass_matrix_VZ() const; ///< returns tree-level MS-bar squared mass matrix of the Z boson
+   void calculate_MVZ(); ///< calculates tree-level MS-bar mass of the Z boson
+   double get_mass_matrix_VWm() const; ///< returns tree-level MS-bar squared mass matrix of the W boson
+   void calculate_MVWm(); ///< calculates tree-level MS-bar mass of the W boson
+   Eigen::Matrix<double,3,3> get_mass_matrix_Fv() const; ///< returns tree-level MS-bar mass matrix of the neutrinos
+   void calculate_MFv(); ///< sets the neutrino masses to zero
+   Eigen::Matrix<double,2,2> get_mass_matrix_hh() const; ///< returns tree-level MS-bar squared mass matrix of the CP-even Higgs bosons
+   void calculate_Mhh(); ///< calculates tree-level MS-bar masses and mixing matrix of the CP-even Higgs bosons
+   Eigen::Matrix<double,2,2> get_mass_matrix_Ah() const; ///< returns tree-level MS-bar squared mass matrix of the Goldstone and CP-odd Higgs bosons
+   void calculate_MAh(); ///< calculates tree-level MS-bar masses and mixing matrix of the Goldstone and CP-odd Higgs bosons
+   Eigen::Matrix<double,2,2> get_mass_matrix_Hm() const; ///< returns tree-level MS-bar squared mass matrix of the Goldstone and charged Higgs bosons
+   void calculate_MHm(); ///< calculates tree-level MS-bar masses and mixing matrix of the Goldstone and charged Higgs bosons
+   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fd() const; ///< returns tree-level MS-bar mass matrix of the down-type quarks
+   void calculate_MFd(); ///< calculates tree-level MS-bar masses and mixing matrices of the down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fu() const; ///< returns tree-level MS-bar mass matrix of the up-type quarks
+   void calculate_MFu(); ///< calculates tree-level MS-bar masses and mixing matrices of the up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_mass_matrix_Fe() const; ///< returns tree-level MS-bar mass matrix of the charged leptons
+   void calculate_MFe(); ///< calculates tree-level MS-bar masses and mixing matrices of the charged leptons
 
 private:
    bool force_output{false};        ///< switch to force output of pole masses
@@ -193,6 +193,7 @@ private:
    Eigen::Matrix<std::complex<double>,3,3> Ue{Eigen::Matrix<std::complex<double>,3,3>::Zero()};
 };
 
+/// prints parameters, masses and mixings to the stream
 std::ostream& operator<<(std::ostream&, const THDM_mass_eigenstates&);
 
 } // namespace gm2calc

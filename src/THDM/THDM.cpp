@@ -34,8 +34,8 @@ namespace gm2calc {
 
 namespace {
 
-constexpr double sqrt2 = 1.4142135623730950; // Sqrt[2]
-constexpr double inv_sqrt2 = 0.70710678118654752; // 1/Sqrt[2]
+constexpr double sqrt2 = 1.4142135623730950;      ///< Sqrt[2]
+constexpr double inv_sqrt2 = 0.70710678118654752; ///< 1/Sqrt[2]
 
 /// Eq.(6) arxiv:0908.1554 and arxiv:1001.0293, solved for xi_f
 double calc_xi(double zeta, double tan_beta) noexcept

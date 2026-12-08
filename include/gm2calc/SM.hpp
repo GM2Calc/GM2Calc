@@ -30,9 +30,17 @@
 
 namespace gm2calc {
 
+/**
+ * @class SM
+ * @brief Standard Model input parameters
+ *
+ * The default values are set in the constructor.  The quark masses
+ * are: mu = (m_u, m_c, m_t^pole), md = (m_d, m_s, m_b(m_b)^MS-bar),
+ * where m_b(m_b) is the bottom quark mass in the SM(5) MS-bar scheme.
+ */
 class SM {
 public:
-   SM();
+   SM(); ///< initializes all parameters with their default values
 
    void set_alpha_em_0(double a) noexcept { alpha_em_0 = a; }
    void set_alpha_em_mz(double a) noexcept { alpha_em_mz = a; }
@@ -50,7 +58,9 @@ public:
    void set_ml(int i, double m) noexcept { ml(i) = m; }
    void set_ckm(const Eigen::Matrix<std::complex<double>,3,3>& m) { ckm = m; }
    void set_ckm(int i, int j, const std::complex<double>& m) { ckm(i, j) = m; }
+   /// sets the CKM matrix from the Wolfenstein parameters lambda, A, rho-bar and eta-bar
    void set_ckm_from_wolfenstein(double lambdaW, double aCkm, double rhobar, double etabar);
+   /// sets the CKM matrix from the mixing angles theta_12, theta_13, theta_23 and the CP-violating phase delta
    void set_ckm_from_angles(double theta_12, double theta_13, double theta_23, double delta);
 
    double get_alpha_em_0() const { return alpha_em_0; }
@@ -67,14 +77,14 @@ public:
    double get_md(int i) const { return md(i); }
    double get_mv(int i) const { return mv(i); }
    double get_ml(int i) const { return ml(i); }
-   double get_e_0() const;
-   double get_e_mz() const;
-   double get_gY() const;
-   double get_g2() const;
-   double get_g3() const;
-   double get_cw() const;
-   double get_sw() const;
-   double get_v() const;
+   double get_e_0() const;  ///< returns electromagnetic gauge coupling in the Thomson limit
+   double get_e_mz() const; ///< returns electromagnetic gauge coupling at Q = MZ
+   double get_gY() const;   ///< returns U(1)_Y gauge coupling at Q = MZ (SM normalization)
+   double get_g2() const;   ///< returns SU(2)_L gauge coupling at Q = MZ
+   double get_g3() const;   ///< returns SU(3)_C gauge coupling at Q = MZ
+   double get_cw() const;   ///< returns cosine of the on-shell weak mixing angle, MW/MZ
+   double get_sw() const;   ///< returns sine of the on-shell weak mixing angle
+   double get_v() const;    ///< returns VEV, v = 2 MW/g2
    const Eigen::Matrix<std::complex<double>,3,3>& get_ckm() const { return ckm; }
    std::complex<double> get_ckm(int i, int j) const { return ckm(i, j); }
 

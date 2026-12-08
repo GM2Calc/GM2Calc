@@ -37,8 +37,8 @@ namespace thdm {
 
 namespace {
 
-const double pi = 3.1415926535897932;
-const double pi2 = 9.8696044010893586; // Pi^2
+const double pi = 3.1415926535897932;  ///< Pi
+const double pi2 = 9.8696044010893586; ///< Pi^2
 
 /**
  * Returns the removable singularity at x0.  The step size for the

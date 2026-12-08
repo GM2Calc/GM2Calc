@@ -42,8 +42,9 @@ namespace gm2calc {
  */
 class MSSMNoFV_onshell_problems {
 public:
+   /// information about a failed iterative conversion
    struct Convergence_problem {
-      void clear() { *this = Convergence_problem(); }
+      void clear() { *this = Convergence_problem(); } ///< reset to default values
       double precision{0.0};  ///< achieved accuracy (in GeV)
       unsigned iterations{0}; ///< used number of iterations
    };
@@ -51,18 +52,23 @@ public:
    void clear();              ///< delete all problems and warnings
    void clear_problems();     ///< delete all problems
    void clear_warnings();     ///< delete all warnings
+
+   /// flag warning: conversion of Mu, M1 and M2 to on-shell scheme did not converge (achieved precision, number of iterations)
    void flag_no_convergence_Mu_MassB_MassWB(double, unsigned);
+   /// flag warning: determination of on-shell me2 did not converge (achieved precision, number of iterations)
    void flag_no_convergence_me2(double, unsigned);
+   /// flag warning: smuon pole masses are inconsistent (mass of left-like smuon, smuon pole mass not used as input)
    void flag_inconsistent_smuon_pole_masses(double, double);
+   /// flag problem: the given particle is a tachyon
    void flag_tachyon(const std::string&);
-   void unflag_no_convergence_Mu_MassB_MassWB();
-   void unflag_no_convergence_me2();
-   void unflag_inconsistent_smuon_pole_masses();
-   bool no_Mu_MassB_MassWB_convergence() const;
-   bool no_me2_convergence() const;
-   bool inconsistent_smuon_pole_masses() const;
-   Convergence_problem get_Mu_MassB_MassWB_convergence_problem() const;
-   Convergence_problem get_me2_convergence_problem() const;
+   void unflag_no_convergence_Mu_MassB_MassWB();   ///< remove warning about non-convergence of Mu, M1 and M2
+   void unflag_no_convergence_me2();               ///< remove warning about non-convergence of me2
+   void unflag_inconsistent_smuon_pole_masses();   ///< remove warning about inconsistent smuon pole masses
+   bool no_Mu_MassB_MassWB_convergence() const;    ///< returns true if conversion of Mu, M1 and M2 did not converge
+   bool no_me2_convergence() const;                ///< returns true if determination of me2 did not converge
+   bool inconsistent_smuon_pole_masses() const;    ///< returns true if smuon pole masses are inconsistent
+   Convergence_problem get_Mu_MassB_MassWB_convergence_problem() const; ///< returns details of non-convergence of Mu, M1 and M2
+   Convergence_problem get_me2_convergence_problem() const;             ///< returns details of non-convergence of me2
    bool have_tachyon() const; ///< returns true if tachyon exists
    bool have_problem() const; ///< returns true if problem has occurred
    bool have_warning() const; ///< returns true if there is a warning
@@ -83,6 +89,7 @@ private:
    Convergence_problem convergence_problem_me2;
 };
 
+/// prints problems and warnings to the stream
 std::ostream& operator<<(std::ostream&, const MSSMNoFV_onshell_problems&);
 
 } // namespace gm2calc

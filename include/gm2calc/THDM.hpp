@@ -45,54 +45,69 @@ struct Config {
    bool running_couplings{true}; ///< use running couplings
 };
 
+/// Yukawa type of the THDM, see Table 1 in arxiv:1607.06292
 enum class Yukawa_type : int {
-   type_1 = 1,
-   type_2,
-   type_X,
-   type_Y,
-   aligned,
-   general
+   type_1 = 1, ///< type I
+   type_2,     ///< type II
+   type_X,     ///< type X (lepton-specific)
+   type_Y,     ///< type Y (flipped)
+   aligned,    ///< flavour-aligned THDM
+   general     ///< general THDM
 };
 
 /** convert int to thdm::Yukawa_type */
 Yukawa_type int_to_cpp_yukawa_type(int);
 
+/**
+ * @brief THDM input parameters in the gauge basis
+ *
+ * The parameters zeta_f are only used for the aligned THDM.  The
+ * parameters Delta_f are only used if the Yukawa type is not general.
+ * The parameters Pi_f are only used for the general THDM.
+ */
 struct Gauge_basis {
-   Yukawa_type yukawa_type{Yukawa_type::type_2};
-   Eigen::Matrix<double,7,1> lambda{Eigen::Matrix<double,7,1>::Zero()};
-   double tan_beta{0.0};
-   double m122{0.0};
-   double zeta_u{0.0};
-   double zeta_d{0.0};
-   double zeta_l{0.0};
-   Eigen::Matrix<double,3,3> Delta_u{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Delta_d{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Delta_l{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_u{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_d{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_l{Eigen::Matrix<double,3,3>::Zero()};
+   Yukawa_type yukawa_type{Yukawa_type::type_2}; ///< Yukawa type
+   Eigen::Matrix<double,7,1> lambda{Eigen::Matrix<double,7,1>::Zero()}; ///< quartic couplings (lambda_1, ..., lambda_7)
+   double tan_beta{0.0}; ///< ratio of the VEVs, v2/v1
+   double m122{0.0};     ///< soft Z_2 breaking mass parameter m_{12}^2 (in GeV^2)
+   double zeta_u{0.0}; ///< alignment parameter zeta_u (aligned THDM)
+   double zeta_d{0.0}; ///< alignment parameter zeta_d (aligned THDM)
+   double zeta_l{0.0}; ///< alignment parameter zeta_l (aligned THDM)
+   Eigen::Matrix<double,3,3> Delta_u{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the up-type quark Yukawa couplings
+   Eigen::Matrix<double,3,3> Delta_d{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the down-type quark Yukawa couplings
+   Eigen::Matrix<double,3,3> Delta_l{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the charged lepton Yukawa couplings
+   Eigen::Matrix<double,3,3> Pi_u{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to up-type quarks (general THDM)
+   Eigen::Matrix<double,3,3> Pi_d{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to down-type quarks (general THDM)
+   Eigen::Matrix<double,3,3> Pi_l{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to charged leptons (general THDM)
 };
 
+/**
+ * @brief THDM input parameters in the mass basis
+ *
+ * The parameters zeta_f are only used for the aligned THDM.  The
+ * parameters Delta_f are only used if the Yukawa type is not general.
+ * The parameters Pi_f are only used for the general THDM.
+ */
 struct Mass_basis {
-   Yukawa_type yukawa_type{Yukawa_type::type_2};
-   double mh{0.0};
-   double mH{0.0};
-   double mA{0.0};
-   double mHp{0.0};
-   double sin_beta_minus_alpha{0.0};
-   double lambda_6{0.0};
-   double lambda_7{0.0};
-   double tan_beta{0.0};
-   double m122{0.0};
-   double zeta_u{0.0};
-   double zeta_d{0.0};
-   double zeta_l{0.0};
-   Eigen::Matrix<double,3,3> Delta_u{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Delta_d{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Delta_l{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_u{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_d{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Pi_l{Eigen::Matrix<double,3,3>::Zero()};
+   Yukawa_type yukawa_type{Yukawa_type::type_2}; ///< Yukawa type
+   double mh{0.0};  ///< mass of the light CP-even Higgs boson (in GeV)
+   double mH{0.0};  ///< mass of the heavy CP-even Higgs boson (in GeV)
+   double mA{0.0};  ///< mass of the CP-odd Higgs boson (in GeV)
+   double mHp{0.0}; ///< mass of the charged Higgs boson (in GeV)
+   double sin_beta_minus_alpha{0.0}; ///< sin(beta - alpha)
+   double lambda_6{0.0}; ///< quartic coupling lambda_6
+   double lambda_7{0.0}; ///< quartic coupling lambda_7
+   double tan_beta{0.0}; ///< ratio of the VEVs, v2/v1
+   double m122{0.0};     ///< soft Z_2 breaking mass parameter m_{12}^2 (in GeV^2)
+   double zeta_u{0.0}; ///< alignment parameter zeta_u (aligned THDM)
+   double zeta_d{0.0}; ///< alignment parameter zeta_d (aligned THDM)
+   double zeta_l{0.0}; ///< alignment parameter zeta_l (aligned THDM)
+   Eigen::Matrix<double,3,3> Delta_u{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the up-type quark Yukawa couplings
+   Eigen::Matrix<double,3,3> Delta_d{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the down-type quark Yukawa couplings
+   Eigen::Matrix<double,3,3> Delta_l{Eigen::Matrix<double,3,3>::Zero()}; ///< deviation from alignment of the charged lepton Yukawa couplings
+   Eigen::Matrix<double,3,3> Pi_u{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to up-type quarks (general THDM)
+   Eigen::Matrix<double,3,3> Pi_d{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to down-type quarks (general THDM)
+   Eigen::Matrix<double,3,3> Pi_l{Eigen::Matrix<double,3,3>::Zero()}; ///< Yukawa couplings of the second Higgs doublet to charged leptons (general THDM)
 };
 
 } // namespace thdm
@@ -103,37 +118,39 @@ struct Mass_basis {
  */
 class THDM : private THDM_mass_eigenstates {
 public:
+   /// constructs the THDM from parameters in the gauge basis, the SM parameters and the configuration
    THDM(const thdm::Gauge_basis&, const SM& sm_ = SM{}, const thdm::Config& cfg = thdm::Config{});
+   /// constructs the THDM from parameters in the mass basis, the SM parameters and the configuration
    THDM(const thdm::Mass_basis&, const SM& sm_ = SM{}, const thdm::Config& cfg = thdm::Config{});
 
-   void print(std::ostream&) const;
+   void print(std::ostream&) const; ///< prints the model parameters and masses to the stream
 
-   double get_zeta_u() const;
-   double get_zeta_d() const;
-   double get_zeta_l() const;
+   double get_zeta_u() const; ///< returns alignment parameter zeta_u, see Table 1 in arxiv:1607.06292 (0 in the general THDM)
+   double get_zeta_d() const; ///< returns alignment parameter zeta_d, see Table 1 in arxiv:1607.06292 (0 in the general THDM)
+   double get_zeta_l() const; ///< returns alignment parameter zeta_l, see Table 1 in arxiv:1607.06292 (0 in the general THDM)
 
-   Eigen::Matrix<std::complex<double>,3,3> get_yuh() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_yuH() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_yuA() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_yuHp() const;
+   Eigen::Matrix<std::complex<double>,3,3> get_yuh() const; ///< returns Yukawa coupling matrix of the light CP-even Higgs boson h to up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_yuH() const; ///< returns Yukawa coupling matrix of the heavy CP-even Higgs boson H to up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_yuA() const; ///< returns Yukawa coupling matrix of the CP-odd Higgs boson A to up-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_yuHp() const; ///< returns Yukawa coupling matrix of the charged Higgs boson H^+ to up-type quarks
 
-   Eigen::Matrix<std::complex<double>,3,3> get_ydh() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ydH() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ydA() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ydHp() const;
+   Eigen::Matrix<std::complex<double>,3,3> get_ydh() const; ///< returns Yukawa coupling matrix of the light CP-even Higgs boson h to down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_ydH() const; ///< returns Yukawa coupling matrix of the heavy CP-even Higgs boson H to down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_ydA() const; ///< returns Yukawa coupling matrix of the CP-odd Higgs boson A to down-type quarks
+   Eigen::Matrix<std::complex<double>,3,3> get_ydHp() const; ///< returns Yukawa coupling matrix of the charged Higgs boson H^+ to down-type quarks
 
-   Eigen::Matrix<std::complex<double>,3,3> get_ylh() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ylH() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ylA() const;
-   Eigen::Matrix<std::complex<double>,3,3> get_ylHp() const;
+   Eigen::Matrix<std::complex<double>,3,3> get_ylh() const; ///< returns Yukawa coupling matrix of the light CP-even Higgs boson h to charged leptons
+   Eigen::Matrix<std::complex<double>,3,3> get_ylH() const; ///< returns Yukawa coupling matrix of the heavy CP-even Higgs boson H to charged leptons
+   Eigen::Matrix<std::complex<double>,3,3> get_ylA() const; ///< returns Yukawa coupling matrix of the CP-odd Higgs boson A to charged leptons
+   Eigen::Matrix<std::complex<double>,3,3> get_ylHp() const; ///< returns Yukawa coupling matrix of the charged Higgs boson H^+ to charged leptons
 
-   Eigen::Matrix<double,3,1> get_yuhSM() const;
-   Eigen::Matrix<double,3,1> get_ydhSM() const;
-   Eigen::Matrix<double,3,1> get_ylhSM() const;
+   Eigen::Matrix<double,3,1> get_yuhSM() const; ///< returns Yukawa couplings of the SM Higgs boson to up-type quarks
+   Eigen::Matrix<double,3,1> get_ydhSM() const; ///< returns Yukawa couplings of the SM Higgs boson to down-type quarks
+   Eigen::Matrix<double,3,1> get_ylhSM() const; ///< returns Yukawa couplings of the SM Higgs boson to charged leptons
 
-   const SM& get_sm() const { return sm; }
+   const SM& get_sm() const { return sm; } ///< returns the SM parameters
 
-   void set_tan_beta(double);
+   void set_tan_beta(double); ///< sets tan(beta) and the VEVs, keeping the total VEV fixed
 
    using THDM_mass_eigenstates::get_alpha_em;
    using THDM_mass_eigenstates::get_alpha_h;

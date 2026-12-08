@@ -45,7 +45,7 @@ public:
    void clear();              ///< delete all problems and warnings
    void clear_problems();     ///< delete all problems
    void clear_warnings();     ///< delete all warnings
-   void flag_tachyon(const std::string&);
+   void flag_tachyon(const std::string&); ///< flag problem: the given particle is a tachyon
    bool have_tachyon() const; ///< returns true if tachyon exists
    bool have_problem() const; ///< returns true if problem has occurred
    bool have_warning() const; ///< returns true if there is a warning
@@ -59,6 +59,7 @@ private:
    std::vector<std::string> tachyons;
 };
 
+/// prints problems and warnings to the stream
 std::ostream& operator<<(std::ostream&, const THDM_problems&);
 
 } // namespace gm2calc

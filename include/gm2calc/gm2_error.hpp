@@ -29,6 +29,10 @@
 
 namespace gm2calc {
 
+/**
+ * @class Error
+ * @brief Base class of all exceptions thrown by GM2Calc
+ */
 class Error : public std::runtime_error {
 public:
    explicit Error(const char* msg) : std::runtime_error(msg) {}
@@ -45,18 +49,30 @@ public:
    explicit ESetupError(const std::string& msg) : Error(msg) {}
 };
 
+/**
+ * @class EInvalidInput
+ * @brief Input parameters are invalid, e.g. a mass is negative
+ */
 class EInvalidInput : public Error {
 public:
    explicit EInvalidInput(const char* msg) : Error(msg) {}
    explicit EInvalidInput(const std::string& msg) : Error(msg) {}
 };
 
+/**
+ * @class EPhysicalProblem
+ * @brief A physical problem occurred, e.g. a tachyon or a non-finite result
+ */
 class EPhysicalProblem : public Error {
 public:
    explicit EPhysicalProblem(const char* msg) : Error(msg) {}
    explicit EPhysicalProblem(const std::string& msg) : Error(msg) {}
 };
 
+/**
+ * @class EReadError
+ * @brief Input could not be read, e.g. a file does not exist or a value is non-numeric
+ */
 class EReadError : public Error {
 public:
    explicit EReadError(const char* msg) : Error(msg) {}

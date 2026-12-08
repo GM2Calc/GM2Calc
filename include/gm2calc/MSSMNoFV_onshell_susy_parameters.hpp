@@ -75,18 +75,19 @@ public:
    double get_vu() const { return vu; }
 
 protected:
-   double scale{0.0};
-   Eigen::Matrix<double,3,3> Yd{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Ye{Eigen::Matrix<double,3,3>::Zero()};
-   Eigen::Matrix<double,3,3> Yu{Eigen::Matrix<double,3,3>::Zero()};
-   double Mu{0.0};
-   double g1{0.0};
-   double g2{0.0};
-   double g3{0.0};
-   double vd{0.0};
-   double vu{0.0};
+   double scale{0.0}; ///< renormalization scale (in GeV)
+   Eigen::Matrix<double,3,3> Yd{Eigen::Matrix<double,3,3>::Zero()}; ///< down-type quark Yukawa coupling matrix
+   Eigen::Matrix<double,3,3> Ye{Eigen::Matrix<double,3,3>::Zero()}; ///< lepton Yukawa coupling matrix
+   Eigen::Matrix<double,3,3> Yu{Eigen::Matrix<double,3,3>::Zero()}; ///< up-type quark Yukawa coupling matrix
+   double Mu{0.0}; ///< superpotential Higgs mass parameter mu (in GeV)
+   double g1{0.0}; ///< U(1)_Y gauge coupling (GUT normalized, g1 = sqrt(5/3) gY)
+   double g2{0.0}; ///< SU(2)_L gauge coupling
+   double g3{0.0}; ///< SU(3)_C gauge coupling
+   double vd{0.0}; ///< VEV of the down-type Higgs doublet (in GeV)
+   double vu{0.0}; ///< VEV of the up-type Higgs doublet (in GeV)
 };
 
+/// prints the SUSY parameters to the stream
 std::ostream& operator<<(std::ostream&, const MSSMNoFV_onshell_susy_parameters&);
 
 } // namespace gm2calc

@@ -31,23 +31,31 @@
 extern "C" {
 #endif
 
+/**
+ * @brief Standard Model input parameters
+ *
+ * Quark masses: mu = {m_u, m_c, m_t^pole}, md = {m_d, m_s, m_b(m_b)},
+ * where m_b(m_b) is the bottom quark mass in the SM(5) MS-bar scheme.
+ */
 struct gm2calc_SM {
-   double alpha_em_0;
-   double alpha_em_mz;
-   double alpha_s_mz;
-   double mh;
-   double mw;
-   double mz;
-   double mu[3];
-   double md[3];
-   double mv[3];
-   double ml[3];
-   double ckm_real[3][3];
-   double ckm_imag[3][3];
+   double alpha_em_0;      /**< electromagnetic coupling in the Thomson limit */
+   double alpha_em_mz;     /**< electromagnetic coupling at Q = MZ */
+   double alpha_s_mz;      /**< strong coupling at Q = MZ */
+   double mh;              /**< SM Higgs boson pole mass */
+   double mw;              /**< W boson pole mass */
+   double mz;              /**< Z boson pole mass */
+   double mu[3];           /**< up-type quark masses (u, c, t) */
+   double md[3];           /**< down-type quark masses (d, s, b) */
+   double mv[3];           /**< neutrino masses */
+   double ml[3];           /**< charged lepton pole masses (e, mu, tau) */
+   double ckm_real[3][3];  /**< real part of the CKM matrix */
+   double ckm_imag[3][3];  /**< imaginary part of the CKM matrix */
 };
 
+/** Standard Model input parameters */
 typedef struct gm2calc_SM gm2calc_SM;
 
+/** sets the Standard Model parameters to their default values */
 void gm2calc_sm_set_to_default(gm2calc_SM*);
 
 #ifdef __cplusplus
