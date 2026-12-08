@@ -965,6 +965,94 @@ double F3(double w) noexcept {
    return (0.5 + 7.5*w)*(2 + std::log(w)) + (4.25 - 7.5*w)*f_PS(w);
 }
 
+namespace {
+
+/**
+ * Evaluates a symmetric function F(x,y) = F(y,x) with x, y > 0.
+ *
+ * Far from the diagonal, F is calculated from the difference quotient
+ * representation f.  Close to the diagonal (x ~ y) the difference
+ * quotient becomes numerically unstable.  There, F is expanded in r =
+ * (x - y)/(x + y) around the midpoint m = (x + y)/2,
+ *
+ *    F(m(1 + r), m(1 - r)) = F(m,m) + c r^2 + O(r^4) ,
+ *
+ * where F(m,m) is given by the function f0 and c is determined from
+ * one evaluation of the difference quotient at r = r1, where it is
+ * numerically stable.
+ *
+ * @param f difference quotient representation of F(x,y)
+ * @param f0 F(x,x)
+ * @param x first argument
+ * @param y second argument
+ */
+template <class F, class F0>
+double eval_near_diagonal(F f, F0 f0, double x, double y) noexcept
+{
+   constexpr double r1 = 1e-3;
+   const double m = 0.5*(x + y);
+   const double r = 0.5*(x - y)/m;
+
+   if (r == 0) {
+      return f0(m);
+   } else if (std::abs(r) >= r1) {
+      return f(x, y);
+   }
+
+   const double fm = f0(m);
+   const double c = (f(m*(1 + r1), m*(1 - r1)) - fm)/(r1*r1);
+
+   return fm + c*r*r;
+}
+
+/// step size for the interpolation of FPZ(x,x) and FSZ(x,x) around x = 1/4
+constexpr double FZ_diag_dx = 5e-4;
+
+/// FPZ(x,x), removable singularity at x = 1/4
+double FPZ_diag(double x) noexcept
+{
+   if (x == 0.25) {
+      return -0.79543145370663021; // -(1 + 2*Log[2])/3
+   }
+   const auto f = [] (double x) {
+      return 2*x*(f_PS(x) + std::log(x))/(1 - 4*x);
+   };
+   return eval_removable(f, x, {{0.25, FZ_diag_dx}});
+}
+
+/// FSZ(x,x), removable singularity at x = 1/4
+double FSZ_diag(double x) noexcept
+{
+   if (x == 0.25) {
+      return 0.59086290741326041; // (-1 + 4*Log[2])/3
+   } else if (x >= 1e3) {
+      const double ix = 1/x;
+      const double lx = std::log(x);
+      return 7./9 + 2./3*lx
+         + ix*(37./150 + 1./5*lx
+         + ix*(533./7350 + 2./35*lx
+         + ix*(1627./79380 + 1./63*lx
+         + ix*(18107./3201660 + 1./231*lx))));
+   }
+   const auto f = [] (double x) {
+      return 2*x*(1 - 4*x + 2*x*f_PS(x) + std::log(x)*(1 - 2*x))/(4*x - 1);
+   };
+   return eval_removable(f, x, {{0.25, FZ_diag_dx}});
+}
+
+/// FCWl(x,x)
+double FCWl_diag(double x) noexcept
+{
+   if (x > f_CSl_large_z) {
+      return f_CSl_deg(x);
+   }
+   const double pi26 = 1.6449340668482264;
+   return -f_CSl(x) + x*(-0.5 + x*(3 + (3*x - 2)*(dilog(1 - 1/x) - pi26))
+      + (3*x - 0.5)*std::log(x));
+}
+
+} // anonymous namespace
+
 /**
  * Barr-Zee 2-loop function with fermion loop and pseudoscalar and Z
  * boson mediators.
@@ -977,23 +1065,15 @@ double FPZ(double x, double y) noexcept
    if (x < 0 || y < 0) {
       ERROR("FPZ: arguments must not be negative.");
       return std::numeric_limits<double>::quiet_NaN();
-   }
-
-   sort(x, y);
-
-   constexpr double eps = 1e-8;
-
-   if (x == 0 || y == 0) {
+   } else if (x == 0 || y == 0) {
       return 0;
-   } else if (std::abs(1 - x/y) < eps) {
-      if (std::abs(x - 0.25) < eps) {
-         // -(1 + 2*Log[2])/3 + O(x - 1/4)
-         return -0.79543145370663021 - 1.7453806518612167*(x - 0.25);
-      }
-      return 2*x*(f_PS(x) + std::log(x))/(1 - 4*x);
    }
 
-   return (y*f_PS(x) - x*f_PS(y))/(x - y);
+   const auto f = [] (double x, double y) {
+      return (y*f_PS(x) - x*f_PS(y))/(x - y);
+   };
+
+   return eval_near_diagonal(f, FPZ_diag, x, y);
 }
 
 /**
@@ -1008,31 +1088,15 @@ double FSZ(double x, double y) noexcept
    if (x < 0 || y < 0) {
       ERROR("FSZ: arguments must not be negative.");
       return std::numeric_limits<double>::quiet_NaN();
-   }
-
-   sort(x, y);
-
-   constexpr double eps = 1e-8;
-
-   if (x == 0 || y == 0) {
+   } else if (x == 0 || y == 0) {
       return 0;
-   } else if (std::abs(1 - x/y) < eps) {
-      if (std::abs(x - 0.25) < eps) {
-         // (-1 + 4*Log[2])/3 + O(x - 1/4)
-         return 0.59086290741326041 + 1.2361419555836500*(x - 0.25);
-      } else if (x >= 1e3) {
-         const double ix = 1/x;
-         const double lx = std::log(x);
-         return 7./9 + 2./3*lx
-            + ix*(37./150 + 1./5*lx
-            + ix*(533./7350 + 2./35*lx
-            + ix*(1627./79380 + 1./63*lx
-            + ix*(18107./3201660 + 1./231*lx))));
-      }
-      return 2*x*(1 - 4*x + 2*x*f_PS(x) + std::log(x)*(1 - 2*x))/(4*x - 1);
    }
 
-   return (y*f_S(x) - x*f_S(y))/(x - y);
+   const auto f = [] (double x, double y) {
+      return (y*f_S(x) - x*f_S(y))/(x - y);
+   };
+
+   return eval_near_diagonal(f, FSZ_diag, x, y);
 }
 
 /**
@@ -1047,29 +1111,19 @@ double FCWl(double x, double y) noexcept
    if (x < 0 || y < 0) {
       ERROR("FCWl: arguments must not be negative.");
       return std::numeric_limits<double>::quiet_NaN();
-   }
-
-   sort(x, y);
-
-   constexpr double eps = 1e-8;
-
-   if (x == 0 || y == 0) {
+   } else if (x == 0 || y == 0) {
       return 0;
-   } else if (std::abs(1 - x/y) < eps) {
-      if (x > f_CSl_large_z) {
-         return f_CSl_deg(x);
+   }
+
+   const auto f = [] (double x, double y) {
+      if (std::min(x, y) > f_CSl_large_z) {
+         // avoid cancellation of the leading terms 3/4*x*y
+         return x*y*(f_CSl_tail(x) - f_CSl_tail(y))/(x - y);
       }
-      const double pi26 = 1.6449340668482264;
-      return -f_CSl(x) + x*(-0.5 + x*(3 + (3*x - 2)*(dilog(1 - 1/x) - pi26))
-         + (3*x - 0.5)*std::log(x));
-   }
+      return (y*f_CSl(x) - x*f_CSl(y))/(x - y);
+   };
 
-   if (x > f_CSl_large_z) {
-      // avoid cancellation of the leading terms 3/4*x*y
-      return x*y*(f_CSl_tail(x) - f_CSl_tail(y))/(x - y);
-   }
-
-   return (y*f_CSl(x) - x*f_CSl(y))/(x - y);
+   return eval_near_diagonal(f, FCWl_diag, x, y);
 }
 
 namespace {

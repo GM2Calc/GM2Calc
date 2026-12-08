@@ -202,13 +202,45 @@ TEST_CASE("test_Fxy")
    test_2("Fa", [] (double x, double y) { return gm2calc::Fa(x,y); }, 1e-13);
    test_2("Fb", [] (double x, double y) { return gm2calc::Fb(x,y); }, 1e-13);
    test_2("Lambda2", [] (double x, double y) { return gm2calc::lambda_2(x,y,1); }, 1e-14);
-   test_2("FPZ", [] (double x, double y) { return gm2calc::FPZ(x,y); }, 1e-7);
-   test_2("FSZ", [] (double x, double y) { return gm2calc::FSZ(x,y); }, 1e-7);
-   test_2("FCWl", [] (double x, double y) { return gm2calc::FCWl(x,y); }, 1e-8);
+   test_2("FPZ", [] (double x, double y) { return gm2calc::FPZ(x,y); }, 1e-13);
+   test_2("FSZ", [] (double x, double y) { return gm2calc::FSZ(x,y); }, 1e-12);
+   test_2("FCWl", [] (double x, double y) { return gm2calc::FCWl(x,y); }, 1e-11);
    test_2("fCSd", [] (double x, double y) { return gm2calc::f_CSd(x, y, 1, 1); }, 1e-10);
    test_2("fCSu", [] (double x, double y) { return gm2calc::f_CSu(x, y, 1, 1); }, 1e-10);
-   test_2("FCWd", [] (double x, double y) { return gm2calc::FCWd(x, 2*x, y, 2*y, 1, 1); }, 1e-5);
-   test_2("FCWu", [] (double x, double y) { return gm2calc::FCWu(x, 2*x, y, 2*y, 1, 1); }, 1e-5);
+   test_2("FCWd", [] (double x, double y) { return gm2calc::FCWd(x, 2*x, y, 2*y, 1, 1); }, 1e-9);
+   test_2("FCWu", [] (double x, double y) { return gm2calc::FCWu(x, 2*x, y, 2*y, 1, 1); }, 1e-10);
+}
+
+// FPZ(x,y), FSZ(x,y) and FCWl(x,y) close to the diagonal x = y,
+// close to the removable singularity of FPZ(x,x) and FSZ(x,x) at
+// x = 1/4 and for large arguments.  Reference values calculated with
+// mpmath with 60 digits.
+TEST_CASE("test_FPZ_FSZ_FCWl_near_diagonal")
+{
+   struct Data { double x, y, FPZ, FSZ, FCWl; };
+
+   const Data data[] = {
+      {1.0                   , 0.99999999            , -1.5626048224596392   , 1.1252096492932302    , -0.1449340664495451   },
+      {1.0                   , 0.9999999             , -1.5626047924596373   , 1.1252096286587945    , -0.14493406286141286  },
+      {0.3                   , 0.30000029999999994   , -0.877803581878481    , 0.6490658562554812    , -0.06938799799643013  },
+      {0.2500001             , 0.2500001             , -0.795431628244674    , 0.5908630310274402    , -0.061277140582491604 },
+      {0.2500025             , 0.2499975             , -0.7954314536730818   , 0.5908629073893678    , -0.06127712364888023  },
+      {20.0                  , 20.0000002            , -4.066178307308472    , 2.817841164268433     , -0.4983912572598357   },
+      {2000.0                , 2000.0019999999997    , -8.602364441302857    , 5.845929967390952     , -1.239680024387332    },
+   };
+
+   const double eps = 1e-11;
+
+   for (const auto& d: data) {
+      INFO("x = " << d.x << ", y = " << d.y);
+      CHECK_CLOSE(gm2calc::FPZ(d.x, d.y), d.FPZ, eps);
+      CHECK_CLOSE(gm2calc::FSZ(d.x, d.y), d.FSZ, eps);
+      CHECK_CLOSE(gm2calc::FCWl(d.x, d.y), d.FCWl, eps);
+      // symmetry
+      CHECK_CLOSE(gm2calc::FPZ(d.y, d.x), d.FPZ, eps);
+      CHECK_CLOSE(gm2calc::FSZ(d.y, d.x), d.FSZ, eps);
+      CHECK_CLOSE(gm2calc::FCWl(d.y, d.x), d.FCWl, eps);
+   }
 }
 
 template <typename T>
