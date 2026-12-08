@@ -551,8 +551,17 @@ TEST_CASE("2HDMC-mA-scan-no-running")
    sm.set_md(2, 4.75);
    sm.set_ml(2, 1.77684);
 
+   // SM Higgs 1-loop contribution in GM2Calc (mhSM = 125.09 GeV),
+   // which is subtracted in gm2calc::calculate_amu_1loop()
    const double amu1LSM = 2.2334814296705501e-14;
    const double amu2LSM = -1.6644614586036608e-11;
+
+   // 2HDMC uses v = (sqrt(2)*G_F)^(-1/2) with G_F = 1.16637e-5 in the
+   // muon Yukawa couplings, GM2Calc uses v = 2*MW/g2 with g2
+   // determined from alpha(MZ), MW and MZ.  Thus, the 1-loop
+   // contributions differ by the factor (v_GF/v)^2 = 1.034.
+   const double GF_2HDMC = 1.16637e-5;
+   const double v_ratio_sqr = 1/(std::sqrt(2.0)*GF_2HDMC*sqr(sm.get_v()));
    const double amu2LCharged = 8.1484174579402084e-12;
 
    for (const auto& p: data) {
@@ -578,12 +587,23 @@ TEST_CASE("2HDMC-mA-scan-no-running")
       const auto amu1L2HDMC = p.at(1);
       const auto amu2L2HDMC = p.at(2);
 
-      // The 1-loop contributions deviate by up to 3.4% because of the
-      // different definition of the VEV in the muon Yukawa coupling
-      // (GM2Calc: v from alpha(MZ), MW and MZ; 2HDMC: v from G_F),
-      // (v_GF/v)^2 = (246.22/242.18)^2 = 1.034.  Close to the zero of
-      // amu1L (mA ~ 450 GeV) an absolute deviation of 1e-15 is accepted.
-      CHECK_CLOSE_REL_ABS(amu1L*1e13, (amu1L2HDMC - amu1LSM)*1e13, 0.035, 0.01);
+      // The 2HDMC data contain only half of the charged Higgs 1-loop
+      // contribution
+      //
+      //    amu1L(H+) = -mm^2/(8 Pi^2 v^2) tan(beta)^2 mm^2/mHp^2/6
+      //
+      // (leading order in mm^2/mHp^2, type II), which GM2Calc agrees
+      // with.
+      const double mm = model.get_sm().get_ml(1);
+      const double amu1LHp = -sqr(mm/(2*pi*sm.get_v()))/2
+         *sqr(basis.tan_beta)*sqr(mm/basis.mHp)/6;
+
+      // 2HDMC contains the full 2HDM h contribution, GM2Calc only its
+      // deviation from the SM.  Close to the zero of amu1L (mA ~ 290
+      // GeV) the deviation is compared to the size of the individual
+      // contributions, |amu1LSM|.
+      CHECK_CLOSE_REL_ABS((amu1L + amu1LSM - 0.5*amu1LHp)/amu1LSM,
+                          v_ratio_sqr*amu1L2HDMC/amu1LSM, 1e-5, 1e-5);
 
       // For mA < 200 the Z contribution in GM2Calc becomes larger, so
       // the test must be restricted to mA > 200.
