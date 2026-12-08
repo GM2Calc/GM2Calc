@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Generates the Pade approximants of the loop functions F1C, ..., F4N
-and G3, G4 around x = 1, which are used in src/gm2_ffunctions.cpp .
+and G3, G4 around x = 1 and of f_PS(z) around z = 1/4 (as a function
+of x = 4z around x = 1), which are used in src/gm2_ffunctions.cpp .
 
 The approximants are rational functions P(t)/Q(t) in the variable
 
@@ -24,7 +25,7 @@ Requires mpmath.
 """
 
 import sys
-from mpmath import mp, mpf, pade, polyval, polyroots, exp, pi, linspace, log, polylog
+from mpmath import mp, mpf, pade, polyval, polyroots, exp, pi, linspace, log, polylog, sqrt
 
 mp.dps = 80
 
@@ -88,6 +89,13 @@ def F4N(x):
                                    + (6*x + 2)*Li2(1 - x))
 
 
+def FPS(x):
+    """f_PS(z) with z = x/4, Eq (70) arxiv:hep-ph/0609168, analytic at x = 1"""
+    z = x/4
+    y = sqrt(1 - 4*z)
+    return 2*z/y*(Li2(1 - (1 - y)/(2*z)) - Li2(1 - (1 + y)/(2*z)))
+
+
 def taylor_t(f, n, r=mpf('0.6'), K=512):
     """Taylor coefficients of f(x(t)) at t = 0 from the Cauchy integral on |t| = r"""
     vals = [f((1 + r*exp(2j*pi*k/K))/(1 - r*exp(2j*pi*k/K))) for k in range(K)]
@@ -129,7 +137,8 @@ def cxx_array(name, vals):
 def main():
     funcs = [('G3', G3, 0.5), ('G4', G4, 0.5),
              ('F1C', F1C, 0.4), ('F2C', F2C, 0.4), ('F3C', F3C, 0.4), ('F4C', F4C, 0.4),
-             ('F1N', F1N, 0.4), ('F2N', F2N, 0.4), ('F3N', F3N, 0.4), ('F4N', F4N, 0.4)]
+             ('F1N', F1N, 0.4), ('F2N', F2N, 0.4), ('F3N', F3N, 0.4), ('F4N', F4N, 0.4),
+             ('FPS', FPS, 0.2)]
     out = []
 
     for name, f, w in funcs:

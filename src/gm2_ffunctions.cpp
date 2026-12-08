@@ -177,6 +177,9 @@ constexpr double F_PADE_WINDOW = 0.4;
 /// the Pade approximants of G3 and G4 are used for |x - 1| < G_PADE_WINDOW
 constexpr double G_PADE_WINDOW = 0.5;
 
+/// the Pade approximant of f_PS(z) is used for |4z - 1| < FPS_PADE_WINDOW
+constexpr double FPS_PADE_WINDOW = 0.2;
+
 // Pade approximants P(t)/Q(t) of the loop functions around x = 1 in
 // the variable t = (x - 1)/(x + 1), which maps the branch cut x <= 0
 // to |t| >= 1.  Generated with math/pade_approximants.py .
@@ -299,6 +302,16 @@ const double F4N_PADE_Q[10] = {
    +1.0000000000000000e+00, -4.6181453066587891e-01, -2.1419253144793071e+00, +8.8784197225424422e-01,
    +1.5627895072659850e+00, -5.6354555191869926e-01, -4.4361910585578179e-01, +1.3236834898705130e-01,
    +3.8722803895805298e-02, -8.7344508770465061e-03
+};
+
+/// [6/6] Pade approximant of f_PS(x/4) in t = (x - 1)/(x + 1), |x - 1| < 0.2
+const double FPS_PADE_P[7] = {
+   +1.3862943611198906e+00, +6.9712058042596625e-01, -1.7922242736310798e+00, -7.1981387070439073e-01,
+   +5.5925161547205382e-01, +1.4010716551609140e-01, -2.4440087208351828e-02
+};
+const double FPS_PADE_Q[7] = {
+   +1.0000000000000000e+00, -3.4956878422925691e-01, -1.2177538576886415e+00, +3.2635552668036993e-01,
+   +3.5542863636231192e-01, -5.6218059725888704e-02, -1.4398741742006383e-02
 };
 
 /// returns the polynomial sum_n c[n] t^n
@@ -721,6 +734,9 @@ double f_PS(double z) noexcept {
       return std::numeric_limits<double>::quiet_NaN();
    } else if (z == 0.0) {
       return 0.0;
+   } else if (std::abs(4*z - 1) < FPS_PADE_WINDOW) {
+      // the formulas below are numerically unstable for z ~ 1/4
+      return pade_at_1(4*z, FPS_PADE_P, FPS_PADE_Q);
    } else if (z < std::numeric_limits<double>::epsilon()) {
       const double pi23 = 3.2898681336964529; // Pi^2/3
       const double lz = std::log(z);
@@ -731,8 +747,6 @@ double f_PS(double z) noexcept {
       const double q = (1 + y)/(1 - y);
       const double lq = std::log(q);
       return z/y*(4*dilog(1 + q) - lq*(2*std::log(z) - lq) + c);
-   } else if (z == 0.25) {
-      return 1.3862943611198906; // Log[4]
    }
 
    // z > 0.25
@@ -1006,7 +1020,7 @@ double eval_near_diagonal(F f, F0 f0, double x, double y) noexcept
 }
 
 /// step size for the interpolation of FPZ(x,x) and FSZ(x,x) around x = 1/4
-constexpr double FZ_diag_dx = 5e-4;
+constexpr double FZ_diag_dx = 1e-4;
 
 /// FPZ(x,x), removable singularity at x = 1/4
 double FPZ_diag(double x) noexcept

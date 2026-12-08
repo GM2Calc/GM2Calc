@@ -211,6 +211,36 @@ TEST_CASE("test_Fxy")
    test_2("FCWu", [] (double x, double y) { return gm2calc::FCWu(x, 2*x, y, 2*y, 1, 1); }, 1e-10);
 }
 
+// f_PS(z) and f_S(z) close to z = 1/4, where the closed formulas are
+// numerically unstable, and at the boundaries of the window, where the
+// Pade approximant is used.  Reference values calculated with mpmath
+// with 60 digits.
+TEST_CASE("test_f_PS_f_S_close_to_quarter")
+{
+   struct Data { double z, fPS, fS; };
+
+   const Data data[] = {
+      {0.24999999999999975   , 1.3862943611198901    , -0.9999999999999996   },
+      {0.2500000000000003    , 1.3862943611198912    , -1.0000000000000004   },
+      {0.249999999           , 1.386294358756439     , -0.9999999983634517   },
+      {0.250000001           , 1.3862943634833422    , -1.0000000016365485   },
+      {0.24999               , 1.3862707262545104    , -0.9999836342690627   },
+      {0.25001               , 1.3863179952871185    , -1.0000163652364804   },
+      {0.2                   , 1.2583177569431554    , -0.911215489192253    },
+      {0.3                   , 1.4965739204029762    , -1.076245885565629    },
+      {0.19999999999999982   , 1.2583177569431547    , -0.9112154891922527   },
+      {0.3000000000000003    , 1.4965739204029769    , -1.0762458855656294   },
+   };
+
+   const double eps = 2e-15;
+
+   for (const auto& d: data) {
+      INFO("z = " << d.z);
+      CHECK_CLOSE(gm2calc::f_PS(d.z), d.fPS, eps);
+      CHECK_CLOSE(gm2calc::f_S(d.z), d.fS, eps);
+   }
+}
+
 // FPZ(x,y), FSZ(x,y) and FCWl(x,y) close to the diagonal x = y,
 // close to the removable singularity of FPZ(x,x) and FSZ(x,x) at
 // x = 1/4 and for large arguments.  Reference values calculated with
