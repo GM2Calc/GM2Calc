@@ -663,7 +663,7 @@ int gm2calc_mssmnofv_have_warning(MSSMNoFV_onshell* model)
  */
 void gm2calc_mssmnofv_get_problems(MSSMNoFV_onshell* model, char* msg, unsigned len)
 {
-   if (msg == nullptr) {
+   if (msg == nullptr || len == 0) {
       return;
    }
 
@@ -681,7 +681,7 @@ void gm2calc_mssmnofv_get_problems(MSSMNoFV_onshell* model, char* msg, unsigned 
  */
 void gm2calc_mssmnofv_get_warnings(MSSMNoFV_onshell* model, char* msg, unsigned len)
 {
-   if (msg == nullptr) {
+   if (msg == nullptr || len == 0) {
       return;
    }
 
