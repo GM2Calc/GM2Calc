@@ -816,6 +816,7 @@ TEST_CASE("invalid_input")
       {"MZ < 0"         , [] (Model& m) { m.get_physical().MVZ = -91; }},
       {"m_mu < 0"       , [] (Model& m) { m.get_physical().MFm = -0.1; }},
       {"tan(beta) < 0"  , [] (Model& m) { m.set_TB(-10); }},
+      {"tan(beta) = 1"  , [] (Model& m) { m.set_TB(1); }},
       {"MA = 0"         , [] (Model& m) { m.set_MA0(0); }},
       {"mq2(1,1) = 0"   , [] (Model& m) { m.set_mq2(0, 0, 0); }},
       {"mu2(2,2) = 0"   , [] (Model& m) { m.set_mu2(1, 1, 0); }},
@@ -843,6 +844,7 @@ TEST_CASE("invalid_input")
    const std::pair<const char*, std::function<void(Model&)>> invalid_slha[] = {
       {"MCha(1) = 0"    , [] (Model& m) { m.get_physical().MCha(0) = 0; }},
       {"MCha(2) = 0"    , [] (Model& m) { m.get_physical().MCha(1) = 0; }},
+      {"tan(beta) = 1"  , [] (Model& m) { m.set_TB(1); }},
       {"mq2(2,2) = 0"   , [] (Model& m) { m.set_mq2(1, 1, 0); }},
    };
 

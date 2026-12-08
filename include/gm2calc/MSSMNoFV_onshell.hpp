@@ -158,6 +158,7 @@ private:
    Eigen::Matrix<double,3,3> Ad{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear couplings
    Eigen::Matrix<double,3,3> Ae{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear couplings
 
+   void check_higgs_masses() const;
    void check_input() const;
    void check_pole_masses() const;
    void check_problems() const;

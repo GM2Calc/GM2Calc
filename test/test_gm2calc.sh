@@ -279,6 +279,8 @@ test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# mqL2(Q)/d" " 0 
 test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# chargino(1)/d" " 0 4\\n" "missing chargino(1) pole mass" "chargino pole mass MCha\\(1\\) is zero"
 test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *36  *1.50000000e+03 *# A0/ 36 0/" " 0 4\\n" "MA = 0" "CP-odd Higgs mass MA must be positive"
 test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 -1/" " 0 4\\n" "tan(beta) < 0" "tan\\(beta\\) is negative"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 1/" " 0 4\\n" "tan(beta) = 1" "lightest tree-level CP-even Higgs boson mass is zero"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *3  *10  /  3 1  /" " 0 4\\n" "tan(beta) = 1" "lightest tree-level CP-even Higgs boson mass is zero"
 test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 4\\n" "MZ = 0, GM2Calc output" "MZ must be greater than zero"
 test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 1\\n" "MZ = 0, detailed output" "MZ must be greater than zero"
 test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 50/" " 0 4\\n" "MZ < MW" "MW must be less than MZ"

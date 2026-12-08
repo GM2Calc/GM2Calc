@@ -348,9 +348,38 @@ void MSSMNoFV_onshell::check_pole_masses() const
    }
 }
 
+/**
+ * Checks that the lightest tree-level CP-even Higgs boson mass is
+ * non-zero.  The tree-level mass, \f$m_h \leq M_Z |\cos 2\beta|\f$,
+ * vanishes for \f$\tan\beta = 1\f$, where the 2-loop Barr-Zee
+ * contributions amu2LaCha() and amu2LaSferm() diverge
+ * logarithmically.  Due to round-off errors in the diagonalization,
+ * the calculated mass may be tiny instead of zero (relative
+ * deviation of the order of the machine epsilon), hence a tolerance
+ * for \f$m_h^2\f$ relative to the heavy CP-even Higgs boson mass
+ * squared is used.
+ */
+void MSSMNoFV_onshell::check_higgs_masses() const
+{
+   const auto& Mhh = get_Mhh();
+   const double eps = std::numeric_limits<double>::epsilon();
+
+   // non-finite masses (overflow) are reported elsewhere
+   if (Mhh.allFinite() && sqr(Mhh.minCoeff()) <= 16 * eps * sqr(Mhh.maxCoeff())) {
+      const std::string msg =
+         "lightest tree-level CP-even Higgs boson mass is zero (tan(beta) = 1)";
+      if (do_force_output()) {
+         WARNING(msg);
+      } else {
+         throw EInvalidInput(msg);
+      }
+   }
+}
+
 void MSSMNoFV_onshell::check_problems() const
 {
    check_soft_masses();
+   check_higgs_masses();
 
    if (get_problems().have_problem()) {
       if (!do_force_output()) {
