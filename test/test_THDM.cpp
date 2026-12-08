@@ -943,3 +943,89 @@ TEST_CASE("general_THDM_type_2_limit")
    // is used for the general THDM in Pi parametrization
    CHECK_CLOSE(gm2calc::calculate_amu_2loop_fermionic(model_g), gm2calc::calculate_amu_2loop_fermionic(model_2), 1e-12);
 }
+
+
+namespace {
+
+/// returns THDM_mass_eigenstates object with the parameters of a THDM
+gm2calc::THDM_mass_eigenstates make_mass_eigenstates(const gm2calc::THDM& thdm)
+{
+   gm2calc::THDM_mass_eigenstates model;
+   model.set_g1(thdm.get_g1());
+   model.set_g2(thdm.get_g2());
+   model.set_v1(thdm.get_v1());
+   model.set_v2(thdm.get_v2());
+   model.set_lambda1(thdm.get_lambda1());
+   model.set_lambda2(thdm.get_lambda2());
+   model.set_lambda3(thdm.get_lambda3());
+   model.set_lambda4(thdm.get_lambda4());
+   model.set_lambda5(thdm.get_lambda5());
+   model.set_lambda6(thdm.get_lambda6());
+   model.set_lambda7(thdm.get_lambda7());
+   model.set_m122(thdm.get_m122());
+   return model;
+}
+
+} // anonymous namespace
+
+
+// solve_ewsb() fixes m112 and m222 by the tree-level EWSB equations.
+TEST_CASE("ewsb")
+{
+   gm2calc::thdm::Gauge_basis basis;
+   basis.lambda << 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1;
+   basis.tan_beta = 3;
+   basis.m122 = 40000;
+
+   const gm2calc::THDM thdm(basis);
+   auto model = make_mass_eigenstates(thdm);
+
+   // scale of the individual terms in the EWSB equations
+   const double v = std::hypot(model.get_v1(), model.get_v2());
+   const double scale = std::abs(model.get_m122()*v) + std::abs(model.get_lambda1()*v*v*v);
+   const double eps = 1e-14;
+
+   CHECK(std::abs(model.get_ewsb_eq_hh_1()) > eps*scale);
+   CHECK(std::abs(model.get_ewsb_eq_hh_2()) > eps*scale);
+
+   CHECK(model.solve_ewsb() == 0);
+
+   CHECK(std::abs(model.get_ewsb_eq_hh_1()) < eps*scale);
+   CHECK(std::abs(model.get_ewsb_eq_hh_2()) < eps*scale);
+
+   // same spectrum as the THDM, which solves the EWSB equations, too
+   model.calculate_MSbar_masses();
+   CHECK_CLOSE(model.get_Mhh(0), thdm.get_Mhh(0), 1e-13);
+   CHECK_CLOSE(model.get_Mhh(1), thdm.get_Mhh(1), 1e-13);
+   CHECK_CLOSE(model.get_MAh(1), thdm.get_MAh(1), 1e-13);
+   CHECK_CLOSE(model.get_MHm(1), thdm.get_MHm(1), 1e-13);
+}
+
+
+TEST_CASE("set_tan_beta")
+{
+   gm2calc::thdm::Gauge_basis basis;
+   basis.lambda << 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1;
+   basis.tan_beta = 3;
+   basis.m122 = 40000;
+
+   gm2calc::THDM model(basis);
+   const double v = model.get_v();
+
+   model.set_tan_beta(10);
+
+   CHECK_CLOSE(model.get_tan_beta(), 10.0, 1e-15);
+   CHECK_CLOSE(model.get_v2()/model.get_v1(), 10.0, 1e-15);
+   CHECK_CLOSE(model.get_v(), v, 1e-15);
+}
+
+
+TEST_CASE("force_output_flag")
+{
+   gm2calc::THDM_mass_eigenstates model;
+   CHECK(!model.do_force_output());
+   model.do_force_output(true);
+   CHECK(model.do_force_output());
+   model.do_force_output(false);
+   CHECK(!model.do_force_output());
+}

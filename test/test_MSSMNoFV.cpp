@@ -654,3 +654,140 @@ TEST_CASE("problems")
       CHECK(!p.have_warning());
    }
 }
+
+
+namespace {
+
+double sqr(double x) noexcept { return x*x; }
+
+} // anonymous namespace
+
+// solve_ewsb() fixes the soft-breaking Higgs mass parameters mHd2 and
+// mHu2 by the tree-level EWSB equations.  calculate_DRbar_masses()
+// uses these values for the mass calculation, but leaves mHd2 and
+// mHu2 unchanged.
+TEST_CASE("ewsb")
+{
+   gm2calc::MSSMNoFV_onshell model(setup_gm2calc());
+
+   // scale of the individual terms in the EWSB equations
+   const double scale = std::abs(model.get_vd()*sqr(model.get_Mu()))
+      + std::abs(model.get_vu()*model.get_BMu());
+   const double eps = 1e-14;
+
+   model.set_mHd2(0);
+   model.set_mHu2(0);
+   model.calculate_DRbar_masses();
+   CHECK(model.get_mHd2() == 0);
+   CHECK(model.get_mHu2() == 0);
+   CHECK(std::abs(model.get_ewsb_eq_hh_1()) > eps*scale);
+   CHECK(std::abs(model.get_ewsb_eq_hh_2()) > eps*scale);
+
+   const auto MAh = model.get_MAh();
+
+   CHECK(model.solve_ewsb() == 0);
+   CHECK(std::abs(model.get_ewsb_eq_hh_1()) < eps*scale);
+   CHECK(std::abs(model.get_ewsb_eq_hh_2()) < eps*scale);
+
+   // the masses are unchanged, because they are calculated with the
+   // EWSB solution in any case
+   model.calculate_DRbar_masses();
+   CHECK_CLOSE(model.get_MAh(1), MAh(1), 1e-14);
+
+   // no solution for vd = 0: parameters remain unchanged
+   model.set_vd(0);
+   model.set_mHd2(1);
+   model.set_mHu2(2);
+   CHECK(model.solve_ewsb_tree_level() != 0);
+   CHECK(model.get_mHd2() == 1);
+   CHECK(model.get_mHu2() == 2);
+}
+
+
+// tree-level relations between the DR-bar masses and the couplings
+TEST_CASE("DR-bar_mass_relations")
+{
+   const double eps = 1e-14;
+
+   gm2calc::MSSMNoFV_onshell model(setup_gm2calc());
+   model.calculate_DRbar_masses();
+
+   const auto& me = static_cast<const gm2calc::MSSMNoFV_onshell_mass_eigenstates&>(model);
+
+   // cos(theta_W) = MW/MZ and v = 2 MW/g2 = sqrt(vd^2 + vu^2)
+   CHECK_CLOSE(std::cos(me.ThetaW()), model.get_MVWm()/model.get_MVZ(), eps);
+   CHECK_CLOSE(me.v(), std::sqrt(sqr(model.get_vd()) + sqr(model.get_vu())), eps);
+
+   CHECK(model.get_mass_matrix_VG() == 0);
+
+   // Goldstone bosons are at index 0 and have the mass of the gauge
+   // bosons (up to rounding errors of order eps*(MA/MZ)^2 from the
+   // numerical diagonalization)
+   CHECK_CLOSE(model.get_MAh(0), model.get_MVZ(), 1e-10);
+   CHECK_CLOSE(model.get_MHpm(0), model.get_MVWm(), 1e-10);
+   CHECK(model.get_MPseudoscalarHiggs()(0) == model.get_MAh(1));
+   CHECK(model.get_MChargedHiggs()(0) == model.get_MHpm(1));
+}
+
+
+TEST_CASE("copy_DRbar_masses_to_pole_masses")
+{
+   gm2calc::MSSMNoFV_onshell model(setup_gm2calc());
+   model.calculate_DRbar_masses();
+
+   model.set_physical(gm2calc::MSSMNoFV_onshell_physical());
+   CHECK(model.get_physical().MSvmL == 0);
+
+   model.copy_DRbar_masses_to_pole_masses();
+
+   const auto& p = model.get_physical();
+
+   CHECK(p.MSvmL == model.get_MSvmL());
+   CHECK((p.MSm == model.get_MSm()).all());
+   CHECK((p.MChi == model.get_MChi()).all());
+   CHECK((p.MCha == model.get_MCha()).all());
+   CHECK((p.MAh == model.get_MAh()).all());
+   CHECK((p.MHpm == model.get_MHpm()).all());
+   CHECK(p.ZN == model.get_ZN());
+   CHECK(p.MVWm == model.get_MVWm());
+}
+
+
+// For M1 < 0 the bino-like neutralino has a complex mixing matrix row
+// in the Haber-Kane convention and a negative mass in the SLHA
+// convention (as one of the Higgsino-like neutralinos).  The
+// conversion back to the Haber-Kane convention reproduces the mixing
+// matrix up to the (unphysical) signs of its rows.
+TEST_CASE("neutralino_conventions")
+{
+   const double eps = 1e-15;
+
+   gm2calc::MSSMNoFV_onshell model(setup_gm2calc());
+   model.set_MassB(-model.get_MassB());
+   model.calculate_DRbar_masses();
+   model.copy_DRbar_masses_to_pole_masses();
+
+   auto p = model.get_physical();
+   const auto MChi_hk = p.MChi;
+   const auto ZN_hk = p.ZN;
+
+   REQUIRE((MChi_hk >= 0).all());
+   REQUIRE(ZN_hk.imag().cwiseAbs().maxCoeff() > 0.1);
+
+   p.convert_to_slha();
+
+   CHECK(p.ZN.imag().cwiseAbs().maxCoeff() < eps);
+   CHECK((p.MChi < 0).count() >= 1);
+   CHECK((p.MChi.abs() == MChi_hk).all());
+
+   p.convert_to_hk();
+
+   CHECK((p.MChi == MChi_hk).all());
+
+   for (int i = 0; i < 4; ++i) {
+      INFO("row " << i);
+      const double d = std::min((p.ZN.row(i) - ZN_hk.row(i)).cwiseAbs().maxCoeff(),
+                                (p.ZN.row(i) + ZN_hk.row(i)).cwiseAbs().maxCoeff());
+      CHECK(d < eps);
+   }
+}

@@ -63,7 +63,6 @@ public:
    double read_scale(const std::string&) const;
 
    // writing functions
-   void write_to_file(const std::string&);
    void write_to_stream(std::ostream&);
    void fill_block_entry(const std::string&, unsigned, double, const std::string&);
    void fill_block_entry(const std::string&, unsigned, const std::string&);

@@ -225,12 +225,6 @@ void GM2_slha_io::read_block(const std::string& block_name,
    }
 }
 
-void GM2_slha_io::write_to_file(const std::string& file_name)
-{
-   std::ofstream ofs(file_name);
-   write_to_stream(ofs);
-}
-
 void GM2_slha_io::write_to_stream(std::ostream& ostr)
 {
    if (ostr.good()) {
