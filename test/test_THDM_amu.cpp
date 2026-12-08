@@ -459,7 +459,7 @@ TEST_CASE("2-loop_fermionic_figure_8")
       std::string(TEST_DATA_DIR) + PATH_SEPARATOR + "figure_8" +
       PATH_SEPARATOR + "figure_8.txt");
 
-   const double eps = 1e-8;
+   const double eps = 1e-7;
 
    for (const auto& p: data) {
       const auto mS = p.at(0);

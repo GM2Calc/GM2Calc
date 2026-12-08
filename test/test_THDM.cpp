@@ -521,20 +521,67 @@ TEST_CASE("test-point-GAMBIT-complex-CKM")
 }
 
 
-// This test compares the 2-loop fermionic contributions to 2HDMC.
-// 2HDMC includes the following contributions: 2-loop fermionic
-// Barr-Zee diagrams with only a photon and neutral Higgs bosons
-// connecting to the muon line.  I.e. the following contributions are
+namespace {
+
+/**
+ * Returns the 2-loop fermionic Barr-Zee contributions with a photon
+ * and a neutral Higgs boson (h, H, A) connecting to the muon line,
+ * without subtraction of the SM contribution.
+ *
+ * The contributions with a Z boson are proportional to the vector
+ * coupling of the muon g_V^l = T_3^l/2 - Q_l s_W^2 = -1/4 + s_W^2,
+ * see fSZ() in src/THDM/gm2_2loop_F.cpp.  They vanish for s_W^2 =
+ * 1/4, which is achieved by modifying MZ.  The photonic contributions
+ * do not depend on MW and MZ for fixed Yukawa couplings, because the
+ * product of the prefactor and v^2 is alpha_em mm^2/(4 Pi^3).
+ *
+ * The SM contribution is not subtracted, because the SM Yukawa
+ * couplings in THDM_F_parameters are zero by default.
+ */
+double amu2L_F_neutral_photonic(const gm2calc::THDM& model)
+{
+   gm2calc::thdm::THDM_F_parameters pars;
+   pars.alpha_em = model.get_alpha_em();
+   pars.mm = model.get_MFe(1);
+   pars.mw = model.get_MVWm();
+   pars.mz = pars.mw/std::sqrt(0.75); // s_W^2 = 1/4
+   pars.mhSM = model.get_sm().get_mh();
+   pars.mA = model.get_MAh(1);
+   pars.mHp = model.get_MHm(1);
+   pars.mh = model.get_Mhh();
+   pars.ml = model.get_MFe();
+   pars.mu = model.get_MFu();
+   pars.md = model.get_MFd();
+   pars.yuh = model.get_yuh();
+   pars.yuH = model.get_yuH();
+   pars.yuA = model.get_yuA();
+   pars.ydh = model.get_ydh();
+   pars.ydH = model.get_ydH();
+   pars.ydA = model.get_ydA();
+   pars.ylh = model.get_ylh();
+   pars.ylH = model.get_ylH();
+   pars.ylA = model.get_ylA();
+
+   return gm2calc::thdm::amu2L_F_neutral(pars);
+}
+
+} // anonymous namespace
+
+
+// This test compares the 1-loop and 2-loop fermionic contributions
+// to 2HDMC 1.8.0, see test/data/2HDMC/README.md for the generation
+// of the data.  2HDMC includes the following 2-loop contributions:
+// 2-loop fermionic Barr-Zee diagrams with only a photon and neutral
+// Higgs bosons connecting to the muon line, without subtraction of
+// the SM Higgs contribution.  I.e. the following contributions are
 // missing in 2HDMC:
 //
 // * 2-loop bosonic contributions
 // * 2-loop fermionic contributions with a Z connecting to the muon line
 // * 2-loop fermionic contributions with a charged Higgs connecting to the muon line
 //
-// Furhermore, 2HDMC does not subtract the SM Higgs contribution.
-//
-// To generate the 2HDMC, the running of the Yukawa couplings has been
-// disabled in the function THBM::get_coupling_huu() in 2HDMC.
+// For the data, the running of all quark masses has been disabled in
+// 2HDMC.
 TEST_CASE("2HDMC-mA-scan-no-running")
 {
    const auto data = gm2calc::test::read_from_file<double>(
@@ -548,21 +595,21 @@ TEST_CASE("2HDMC-mA-scan-no-running")
    sm.set_alpha_em_mz(1.0/127.934);
    sm.set_mu(2, 172.5);
    sm.set_mu(1, 1.42);
+   sm.set_md(1, 0.1); // strange quark mass in 2HDMC
    sm.set_md(2, 4.75);
    sm.set_ml(2, 1.77684);
 
    // SM Higgs 1-loop contribution in GM2Calc (mhSM = 125.09 GeV),
    // which is subtracted in gm2calc::calculate_amu_1loop()
    const double amu1LSM = 2.2334814296705501e-14;
-   const double amu2LSM = -1.6644614586036608e-11;
 
    // 2HDMC uses v = (sqrt(2)*G_F)^(-1/2) with G_F = 1.16637e-5 in the
    // muon Yukawa couplings, GM2Calc uses v = 2*MW/g2 with g2
    // determined from alpha(MZ), MW and MZ.  Thus, the 1-loop
-   // contributions differ by the factor (v_GF/v)^2 = 1.034.
+   // contributions differ by the factor (v_GF/v)^2 = 1.034.  The
+   // same factor applies to the 2-loop contributions.
    const double GF_2HDMC = 1.16637e-5;
    const double v_ratio_sqr = 1/(std::sqrt(2.0)*GF_2HDMC*sqr(sm.get_v()));
-   const double amu2LCharged = 8.1484174579402084e-12;
 
    for (const auto& p: data) {
       const auto mA = p.at(0);
@@ -583,7 +630,7 @@ TEST_CASE("2HDMC-mA-scan-no-running")
       INFO("mA = " << mA);
 
       const auto amu1L = gm2calc::calculate_amu_1loop(model);
-      const auto amu2LF = gm2calc::calculate_amu_2loop_fermionic(model);
+      const auto amu2LF = amu2L_F_neutral_photonic(model);
       const auto amu1L2HDMC = p.at(1);
       const auto amu2L2HDMC = p.at(2);
 
@@ -605,15 +652,10 @@ TEST_CASE("2HDMC-mA-scan-no-running")
       CHECK_CLOSE_REL_ABS((amu1L + amu1LSM - 0.5*amu1LHp)/amu1LSM,
                           v_ratio_sqr*amu1L2HDMC/amu1LSM, 1e-5, 1e-5);
 
-      // For mA < 200 the Z contribution in GM2Calc becomes larger, so
-      // the test must be restricted to mA > 200.
-      //
-      // For mA > 450 the fact that running fermion masses are used in
-      // 2HDMC becomes more relevant.  So the test must be restricted
-      // to mA < 450.
-      if (mA > 200 && mA < 450) {
-         CHECK_CLOSE(amu2LF*1e12, (amu2L2HDMC + amu2LCharged - amu2LSM)*1e12, 0.05);
-      }
+      // 2HDMC omits fermions with masses below 1 MeV (u, d, e), which
+      // contribute O(1e-17) in GM2Calc.  Close to the zero of amu2LF
+      // (mA ~ 490 GeV) an absolute deviation of 1e-16 is accepted.
+      CHECK_CLOSE_REL_ABS(amu2LF*1e12, v_ratio_sqr*amu2L2HDMC*1e12, 1e-5, 1e-4);
    }
 }
 
@@ -629,6 +671,12 @@ TEST_CASE("2HDMC-mA-scan-no-running")
 // * 2-loop fermionic contributions with a charged Higgs connecting to the muon line
 //
 // Furhermore, 2HDMC does not subtract the SM Higgs contribution.
+//
+// Note: The data cannot be reproduced with 2HDMC 1.8.0, which yields
+// values that deviate by 3e-14 to 6e-14.  The data were probably
+// generated with an older version of 2HDMC.  Due to the different
+// treatment of the running quark masses, this test is only a rough
+// plausibility check.
 TEST_CASE("2HDMC-mA-scan-with-running")
 {
    const auto data = gm2calc::test::read_from_file<double>(

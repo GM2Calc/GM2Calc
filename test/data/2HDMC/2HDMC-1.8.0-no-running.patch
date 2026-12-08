@@ -1,0 +1,56 @@
+--- a/src/THDM.cpp
++++ b/src/THDM.cpp
+@@ -1167,10 +1167,11 @@
+ 
+       double mrun = sm.run_qmass_MSbar(mms,Qinit,get_hmass(h),sm.get_qmass_pole(6),sm.get_qmass_pole(5));
+ 
+-      if (mrun>0) {
+-        kd = kd/mp*mrun;
+-        rd = rd/mp*mrun;
+-      }
++      // running disabled for comparison with GM2Calc
++      // if (mrun>0) {
++      //   kd = kd/mp*mrun;
++      //   rd = rd/mp*mrun;
++      // }
+     }
+ 
+     switch(h) {
+@@ -1220,10 +1221,11 @@
+     double mrun = sm.run_qmass_MSbar(mms,Qinit,get_hmass(h),sm.get_qmass_pole(6),sm.get_qmass_pole(5));
+ 
+     if (f1==f2) {
+-      if (mrun>0) {
+-        ku = ku/mp*mrun;
+-        ru = ru/mp*mrun;
+-      }
++      // running disabled for comparison with GM2Calc
++      // if (mrun>0) {
++      //   ku = ku/mp*mrun;
++      //   ru = ru/mp*mrun;
++      // }
+     }
+ 
+     switch(h) {
+--- a/src/Constraints.cpp
++++ b/src/Constraints.cpp
+@@ -428,7 +428,8 @@
+       double m = sm.get_dmass_MSbar(i);
+ 
+       if (m > 1E-3) {
+-	double mrun = sm.run_qmass_MSbar(m,m,mh,mt,mb);
++	// running disabled for comparison with GM2Calc
++	double mrun = sm.get_dmass_pole(i);
+ 	double x = pow(mrun/mh,2);
+ 
+ 	double damu = Nc*alpha/(4.*pow(M_PI,3))*pow(Qd,2)*m_mu*mrun/pow(mh,2)*(CP_mu*real(gP)*dmu_g(x)-CS_mu*imag(gS)*dmu_f(x));
+@@ -444,7 +445,8 @@
+       double m = sm.get_umass_MSbar(i);
+ 
+       if (m > 1E-3) {
+-	double mrun = sm.run_qmass_MSbar(m,m,mh,sm.get_qmass_pole(6),sm.get_qmass_pole(5));
++	// running disabled for comparison with GM2Calc
++	double mrun = sm.get_umass_pole(i);
+ 	double x = pow(mrun/mh,2);
+ 
+ 	double damu = Nc*alpha/(4.*pow(M_PI,3))*pow(Qu,2)*m_mu*mrun/pow(mh,2)*(CP_mu*real(gP)*dmu_g(x)-CS_mu*imag(gS)*dmu_f(x));
