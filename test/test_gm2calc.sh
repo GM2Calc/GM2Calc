@@ -96,14 +96,15 @@ EOF
 # expect exit code $1 and output (stdout and stderr) matching the
 # extended regular expression $2 when running the remaining arguments
 expect_output() {
-    _code="$1"; _pattern="$2"; shift 2
-    _out=$("$@" 2>&1)
-    _status=$?
-    if [ ${_status} -eq ${_code} ] && printf "%s" "${_out}" | grep -qE -- "${_pattern}" ; then
+    local code="$1" pattern="$2" out status
+    shift 2
+    out=$("$@" 2>&1)
+    status=$?
+    if [ ${status} -eq ${code} ] && printf "%s" "${out}" | grep -qE -- "${pattern}" ; then
         printf "%s\n" " [OK]"
         passes=$(expr $passes + 1)
     else
-        printf "%s\n" " [FAIL] (exit code ${_status}, expected ${_code}; pattern: ${_pattern})"
+        printf "%s\n" " [FAIL] (exit code ${status}, expected ${code}; pattern: ${pattern})"
         errors=$(expr $errors + 1)
     fi
 }
@@ -220,21 +221,22 @@ run_modified_input() {
 # deliberately not tested, so that it can be changed without
 # adapting this test.
 test_invalid_input() {
+    local out status msg nw
     printf "%s" "test_invalid_input $1 $5"
-    _out=$(run_modified_input "$1" "$2" "$3" "$4" 2>&1)
-    _status=$?
-    _msg=$(printf "%s\n" "${_out}" | awk '
+    out=$(run_modified_input "$1" "$2" "$3" "$4" 2>&1)
+    status=$?
+    msg=$(printf "%s\n" "${out}" | awk '
         /^[Bb]lock/ { spinfo = (toupper($2) == "SPINFO"); next }
         spinfo && $1 == "4" { sub(/^ *4 +/, ""); print }
         /^Error:/ { print }')
-    _nw='[^[:alnum:]_]'
-    if [ ${_status} -eq 1 ] \
-           && printf "%s" "${_msg}" | grep -qiE -- "(^|${_nw})$6(${_nw}|\$)" \
-           && ! printf "%s" "${_out}" | grep -q -- "not finite" ; then
+    nw='[^[:alnum:]_]'
+    if [ ${status} -eq 1 ] \
+           && printf "%s" "${msg}" | grep -qiE -- "(^|${nw})$6(${nw}|\$)" \
+           && ! printf "%s" "${out}" | grep -q -- "not finite" ; then
         printf "%s\n" " [OK]"
         passes=$(expr $passes + 1)
     else
-        printf "%s\n" " [FAIL] (exit code ${_status}, expected 1; keyword: $6; message: ${_msg})"
+        printf "%s\n" " [FAIL] (exit code ${status}, expected 1; keyword: $6; message: ${msg})"
         errors=$(expr $errors + 1)
     fi
 }
