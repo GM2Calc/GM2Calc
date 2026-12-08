@@ -1,0 +1,59 @@
+====================================================================
+   amu (1-loop + 2-loop best) =  8.62999907e-10 +- 2.31947763e-10
+====================================================================
+
+==============================
+   amu (1-loop) corrections
+==============================
+
+full 1L with tan(beta) resummation:
+   chi^0      1.40162531e-10
+   chi^+-     7.92085056e-10
+   -------------------------------
+   sum        9.32247587e-10 (108.0% of full 1L + 2L result)
+
+full 1L without tan(beta) resummation:
+              9.13402259e-10
+
+1L approximation with tan(beta) resummation:
+   W-H-nu     7.92882706e-10
+   W-H-muL   -1.65801374e-10
+   B-H-muL    4.72514467e-11
+   B-H-muR   -1.81978189e-10
+   B-muL-muR  4.52920957e-10
+   -------------------------------
+   sum        9.45275547e-10
+
+==============================
+   amu (2-loop) corrections
+==============================
+
+2L best with tan(beta) resummation:
+             -6.92476794e-11 (-8.0% of full 1L + 2L result)
+
+2L best without tan(beta) resummation:
+             -6.77701689e-11
+
+photonic with tan(beta) resummation:
+   chi^0     -8.61026931e-12
+   chi^+-    -6.34619200e-11
+   -------------------------------
+   sum       -7.20721893e-11 (-8.4% of full 1L + 2L result)
+
+fermion/sfermion approximation with tan(beta) resummation:
+   W-H-nu    -1.03116938e-11
+   W-H-muL    2.15630003e-12
+   B-H-muL   -1.13188148e-12
+   B-H-muR   -1.90270893e-13
+   B-muL-muR  5.80951154e-12
+   -------------------------------
+   sum       -3.66803463e-12 (-0.4% of full 1L + 2L result)
+
+2L(a) (1L insertions into 1L SM diagram) with tan(beta) resummation:
+   sfermion   9.92063810e-13
+   cha^+-     5.50048079e-12
+   -------------------------------
+   sum        6.49254460e-12 (0.8% of full 1L + 2L result)
+
+tan(beta) correction:
+   amu(1L) * (1 / (1 + Delta_mu) - 1) =  1.83442383e-11 (2.0%)

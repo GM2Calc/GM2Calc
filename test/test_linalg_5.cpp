@@ -66,3 +66,27 @@ TEST_CASE_TEMPLATE("test_casting_fs_svd", T,
       }
    }
 }
+
+// Eigen::JacobiSVD leaves its results uninitialized for a matrix with
+// non-finite elements; the result must be NaN in this case
+TEST_CASE("svd_non_finite_input")
+{
+   const double nan = std::numeric_limits<double>::quiet_NaN();
+   const double inf = std::numeric_limits<double>::infinity();
+
+   for (const double x: {nan, inf}) {
+      Eigen::Matrix<std::complex<double>, 3, 3> m = Eigen::Matrix<std::complex<double>, 3, 3>::Identity();
+      m(1, 2) = x;
+
+      Eigen::Array<double, 3, 1> s;
+      Eigen::Matrix<std::complex<double>, 3, 3> u, v;
+
+      gm2calc::fs_svd<double, std::complex<double>, 3, 3>(m, s, u, v);
+      CHECK(s.isNaN().all());
+      CHECK(u.array().isNaN().all());
+      CHECK(v.array().isNaN().all());
+
+      gm2calc::fs_svd<double, std::complex<double>, 3, 3>(m, s);
+      CHECK(s.isNaN().all());
+   }
+}

@@ -41,6 +41,14 @@ namespace gm2calc {
 #define MAX_(i, j) (((i) > (j)) ? (i) : (j))
 #define MIN_(i, j) (((i) < (j)) ? (i) : (j))
 
+// Eigen::JacobiSVD does not initialize its results for a matrix with
+// non-finite elements, which GCC reports as -Wmaybe-uninitialized.
+// This case is excluded in svd_eigen(), so the warning is disabled.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
 template<class Real, class Scalar, int M, int N>
 void svd_eigen
 (const Eigen::Matrix<Scalar, M, N>& m,
@@ -48,12 +56,26 @@ void svd_eigen
  Eigen::Matrix<Scalar, M, M> *u,
  Eigen::Matrix<Scalar, N, N> *vh)
 {
+    // Eigen::JacobiSVD leaves the results uninitialized for a matrix
+    // with non-finite elements, so NaN is returned in this case
+    if (!m.allFinite()) {
+        const Real nan = std::numeric_limits<Real>::quiet_NaN();
+        s.setConstant(nan);
+        if (u)  { u->setConstant(Scalar(nan)); }
+        if (vh) { vh->setConstant(Scalar(nan)); }
+        return;
+    }
+
     Eigen::JacobiSVD<Eigen::Matrix<Scalar, M, N> >
 	svd(m, (u ? Eigen::ComputeFullU : 0) | (vh ? Eigen::ComputeFullV : 0));
     s = svd.singularValues();
     if (u)  { *u  = svd.matrixU(); }
     if (vh) { *vh = svd.matrixV().adjoint(); }
 }
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 template<class Real, class Scalar, int N>
 void hermitian_eigen

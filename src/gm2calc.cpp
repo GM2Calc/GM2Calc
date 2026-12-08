@@ -306,6 +306,38 @@ double check_finite(double value, const std::string& name,
    return value;
 }
 
+/// a_mu and its uncertainty
+struct Amu_result {
+   double amu{0.0};  ///< a_mu
+   double damu{0.0}; ///< uncertainty of a_mu (0 if not calculated)
+};
+
+/**
+ * Checks that a_mu and its uncertainty are finite, always in this
+ * order, so that the same error is reported in all output formats.
+ */
+Amu_result check_finite(const Amu_result& result, const Config_options& options)
+{
+   check_finite(result.amu, "a_mu", options);
+   check_finite(result.damu, "uncertainty of a_mu", options);
+   return result;
+}
+
+/**
+ * Calculates a_mu and, if requested, its uncertainty for the
+ * configured loop order and checks that both are finite.
+ */
+template <class Model>
+Amu_result calculate_result(const Model& model, const Config_options& options)
+{
+   Amu_result result;
+   result.amu = calculate_amu(model, options);
+   if (options.calculate_uncertainty) {
+      result.damu = calculate_uncertainty(model, options);
+   }
+   return check_finite(result, options);
+}
+
 /// a_mu at 1- and 2-loop level without tan(beta) resummation and the 2-loop tan(beta) correction
 struct Amu_non_tan_beta_resummed {
    double amu_1l{0.0};
@@ -430,16 +462,10 @@ std::string format_section(const std::string& title)
 
 const char* const separator = "   -------------------------------\n";
 
-/// prints a_mu (or its uncertainty) as a single number
-template <class Model>
-void print_minimal(const Model& model, const Config_options& options)
+/// prints a_mu or, if requested, its uncertainty as a single number
+void print_minimal(const Amu_result& result, const Config_options& options)
 {
-   // a_mu is checked also if only its uncertainty is printed
-   const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
-   const auto value = options.calculate_uncertainty
-                         ? check_finite(calculate_uncertainty(model, options), "uncertainty of a_mu", options)
-                         : amu;
-
+   const double value = options.calculate_uncertainty ? result.damu : result.amu;
    std::cout << std::scientific << std::setprecision(8) << value << '\n';
 }
 
@@ -469,8 +495,8 @@ void print_detailed(const gm2calc::MSSMNoFV_onshell& model,
    const std::string non_resummed_error =
       non_resummed.error.empty() ? "" : " (" + non_resummed.error + ")";
 
-   const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
-   check_finite(amu_2l_uncertainty, "uncertainty of a_mu", options);
+   const double amu_best = amu_1l + amu_2l;
+   check_finite(Amu_result{amu_best, amu_2l_uncertainty}, options);
 
    std::ostream& out = std::cout;
 
@@ -543,9 +569,9 @@ void print_detailed(const gm2calc::THDM& model, const Config_options& options)
    const double amu_2l = gm2calc::calculate_amu_2loop(model);
    const double amu_2l_B = gm2calc::calculate_amu_2loop_bosonic(model);
    const double amu_2l_F = gm2calc::calculate_amu_2loop_fermionic(model);
-   const double amu_2l_uncertainty = check_finite(
-      gm2calc::calculate_uncertainty_amu_2loop(model), "uncertainty of a_mu", options);
-   const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
+   const double amu_2l_uncertainty = gm2calc::calculate_uncertainty_amu_2loop(model);
+   const double amu_best = amu_1l + amu_2l;
+   check_finite(Amu_result{amu_best, amu_2l_uncertainty}, options);
 
    std::cout
       << format_header("amu (1-loop + 2-loop)", amu_best, amu_2l_uncertainty)
@@ -571,28 +597,25 @@ void fill_spinfo(gm2calc::GM2_slha_io& slha_io, unsigned key, const std::string&
  * of a_mu depends on the output format.
  */
 template <class Model>
-void write_slha(const Model& model, const Config_options& options,
-                gm2calc::GM2_slha_io& slha_io)
+void write_slha(const Model& model, const Amu_result& result,
+                const Config_options& options, gm2calc::GM2_slha_io& slha_io)
 {
-   const double amu = check_finite(calculate_amu(model, options), "a_mu", options);
    const std::string amu_comment = "Delta(g-2)_muon/2";
 
    switch (options.output_format) {
    case Config_options::NMSSMTools:
-      slha_io.fill_block_entry("LOWEN", 6, amu, amu_comment);
+      slha_io.fill_block_entry("LOWEN", 6, result.amu, amu_comment);
       break;
    case Config_options::SPheno:
-      slha_io.fill_block_entry("SPhenoLowEnergy", 21, amu, amu_comment);
+      slha_io.fill_block_entry("SPhenoLowEnergy", 21, result.amu, amu_comment);
       break;
    default:
-      slha_io.fill_block_entry("GM2CalcOutput", 0, amu, amu_comment);
+      slha_io.fill_block_entry("GM2CalcOutput", 0, result.amu, amu_comment);
       break;
    }
 
    if (options.calculate_uncertainty) {
-      const double damu = check_finite(calculate_uncertainty(model, options),
-                                       "uncertainty of a_mu", options);
-      slha_io.fill_block_entry("GM2CalcOutput", 1, damu,
+      slha_io.fill_block_entry("GM2CalcOutput", 1, result.damu,
                                "uncertainty of Delta(g-2)_muon/2");
    }
 
@@ -621,13 +644,13 @@ int write_output(const Model& model, const Config_options& options,
 
    switch (options.output_format) {
    case Config_options::Minimal:
-      print_minimal(model, options);
+      print_minimal(calculate_result(model, options), options);
       break;
    case Config_options::Detailed:
       print_detailed(model, options);
       break;
    default:
-      write_slha(model, options, slha_io);
+      write_slha(model, calculate_result(model, options), options, slha_io);
       break;
    }
 
