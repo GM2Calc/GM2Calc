@@ -4,11 +4,14 @@
 #include "gm2calc/THDM.hpp"
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
+#include "gm2calc/gm2_error.hpp"
 #include "THDM/gm2_2loop_helpers.hpp"
 #include "read_data.hpp"
 
 #include <cmath>
+#include <functional>
 #include <limits>
+#include <sstream>
 
 #define CHECK_CLOSE(a,b,eps)                            \
    do {                                                 \
@@ -161,6 +164,111 @@ TEST_CASE("tree-level-spectrum-with-tachyons")
    basis.m122 = sqr(200);
 
    REQUIRE_THROWS(gm2calc::THDM(basis));
+}
+
+
+TEST_CASE("tree-level-spectrum-with-tachyons-force-output")
+{
+   gm2calc::thdm::Gauge_basis basis;
+   basis.lambda << -0.1, -0.2, 0, 0, 0, 0, 0;
+   basis.tan_beta = 20;
+   basis.m122 = sqr(200);
+
+   gm2calc::thdm::Config config;
+   config.force_output = true;
+
+   gm2calc::THDM model(basis, gm2calc::SM{}, config);
+   const auto& problems = model.get_problems();
+
+   CHECK(problems.have_problem());
+   CHECK(problems.have_tachyon());
+   CHECK(!problems.have_warning());
+   CHECK(problems.get_warnings().empty());
+
+   const std::string str = problems.get_problems();
+   INFO(str);
+   CHECK(str.find("Problem: ") == 0);
+   CHECK(str.find("tachyon") != std::string::npos);
+
+   std::ostringstream ostr;
+   ostr << problems;
+   CHECK(ostr.str() == str);
+
+   gm2calc::THDM_problems copy(problems);
+   copy.clear();
+   CHECK(!copy.have_problem());
+   CHECK(copy.get_problems().empty());
+
+   // m122 < 0 leads to tachyonic A and H+
+   basis.lambda << 0.26, 0.26, 0.5, 0, 0, 0, 0;
+   basis.m122 = -sqr(200);
+
+   gm2calc::THDM model2(basis, gm2calc::SM{}, config);
+   const std::string str2 = model2.get_problems().get_problems();
+   INFO(str2);
+   CHECK(str2.find("tachyon, ") != std::string::npos);
+}
+
+
+// Invalid input parameters are rejected with an exception, unless
+// force_output is set.
+TEST_CASE("invalid_input")
+{
+   gm2calc::thdm::Config config;
+
+   const auto valid_mass_basis = [] {
+      gm2calc::thdm::Mass_basis basis;
+      basis.mh = 125;
+      basis.mH = 400;
+      basis.mA = 420;
+      basis.mHp = 440;
+      basis.sin_beta_minus_alpha = 0.999;
+      basis.tan_beta = 3;
+      basis.m122 = 4000;
+      return basis;
+   };
+
+   const std::function<void(gm2calc::thdm::Mass_basis&)> invalid_mass_basis[] = {
+      [] (auto& b) { b.mh = 500; },                     // mh > mH
+      [] (auto& b) { b.tan_beta = 0; },
+      [] (auto& b) { b.tan_beta = -1; },
+      [] (auto& b) { b.sin_beta_minus_alpha = 1.001; },
+      [] (auto& b) { b.sin_beta_minus_alpha = -1.001; },
+      [] (auto& b) { b.mh = -1; },
+      [] (auto& b) { b.mH = -1; b.mh = -2; },           // keep mh <= mH
+      [] (auto& b) { b.mA = -1; },
+      [] (auto& b) { b.mHp = -1; },
+   };
+
+   REQUIRE_NOTHROW(gm2calc::THDM(valid_mass_basis(), gm2calc::SM{}, config));
+
+   int i = 0;
+   for (const auto& make_invalid: invalid_mass_basis) {
+      INFO("invalid mass basis " << i++);
+      auto basis = valid_mass_basis();
+      make_invalid(basis);
+
+      config.force_output = false;
+      CHECK_THROWS_AS(gm2calc::THDM(basis, gm2calc::SM{}, config), gm2calc::EInvalidInput);
+
+      config.force_output = true;
+      CHECK_NOTHROW(gm2calc::THDM(basis, gm2calc::SM{}, config));
+   }
+
+   gm2calc::thdm::Gauge_basis gauge_basis;
+   gauge_basis.lambda << 0.26, 0.26, 0.5, 0, 0, 0, 0;
+   gauge_basis.m122 = sqr(200);
+
+   for (const double tb: {0.0, -1.0}) {
+      INFO("tan(beta) = " << tb);
+      gauge_basis.tan_beta = tb;
+
+      config.force_output = false;
+      CHECK_THROWS_AS(gm2calc::THDM(gauge_basis, gm2calc::SM{}, config), gm2calc::EInvalidInput);
+
+      config.force_output = true;
+      CHECK_NOTHROW(gm2calc::THDM(gauge_basis, gm2calc::SM{}, config));
+   }
 }
 
 

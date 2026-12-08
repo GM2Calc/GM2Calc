@@ -122,6 +122,19 @@ TEST_CASE("errors")
    CHECK(std::isnan(gm2calc::FCWd(0, 0, 0, -1, 1, 1)));
 }
 
+TEST_CASE("test_zero_arguments")
+{
+   CHECK(gm2calc::Fa(0, 0) == 0);
+   CHECK(gm2calc::Fb(0, 0) == 0);
+
+   CHECK(gm2calc::FPZ(0, 1) == 0);
+   CHECK(gm2calc::FPZ(1, 0) == 0);
+   CHECK(gm2calc::FSZ(0, 1) == 0);
+   CHECK(gm2calc::FSZ(1, 0) == 0);
+   CHECK(gm2calc::FCWl(0, 1) == 0);
+   CHECK(gm2calc::FCWl(1, 0) == 0);
+}
+
 template <typename T>
 void test_1(const char* func_name, T func, double eps)
 {

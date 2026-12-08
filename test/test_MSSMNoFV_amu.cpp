@@ -123,6 +123,19 @@ TEST_CASE("1-loop_vs_mass_insertion_approximation")
 }
 
 
+// The B-muL-muR contribution is proportional to M1 and vanishes for
+// M1 = 0.  (M1 = 0 is set after the mass calculation, which rejects
+// it.)
+TEST_CASE("amu1LBmuLmuR_vanishes_for_zero_M1")
+{
+   auto model = setup(Parameters());
+   CHECK(gm2calc::amu1LBmuLmuR(model) != 0);
+
+   model.set_MassB(0);
+   CHECK(gm2calc::amu1LBmuLmuR(model) == 0);
+}
+
+
 // The tan(beta)-enhanced stop-Higgsino contribution to Delta_b,
 // Eqs (32), (33) and (103) of arxiv:0901.2065 in the decoupling limit,
 // is linear in At:

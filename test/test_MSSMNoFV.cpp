@@ -235,11 +235,12 @@ TEST_CASE("conversion_to_onshell")
 namespace {
 
 /// converts model to on-shell scheme and returns the verbose output
-std::string convert_to_onshell_with_log(gm2calc::MSSMNoFV_onshell& model, double eps)
+std::string convert_to_onshell_with_log(gm2calc::MSSMNoFV_onshell& model, double eps,
+                                        unsigned max_iterations = 1000)
 {
    std::ostringstream log;
    auto* const cerr_buf = std::cerr.rdbuf(log.rdbuf());
-   model.convert_to_onshell(eps);
+   model.convert_to_onshell(eps, max_iterations);
    std::cerr.rdbuf(cerr_buf);
    return log.str();
 }
@@ -400,6 +401,64 @@ TEST_CASE("conversion_to_onshell_me2_no_solution")
    CHECK(model.get_problems().no_me2_convergence());
    CHECK(!model.get_problems().inconsistent_smuon_pole_masses());
    CHECK(!model.get_problems().no_Mu_MassB_MassWB_convergence());
+
+   const std::string warnings = model.get_problems().get_warnings();
+   INFO(warnings);
+   CHECK(warnings.find("conversion for me2 failed") != std::string::npos);
+   CHECK(warnings.find("left-like smuon") == std::string::npos);
+}
+
+// With a single iteration the joint determination of me2(1,1) and the
+// muon Yukawa coupling cannot converge for the parameter point of
+// conversion_to_onshell_me2_and_muon_yukawa_coupling, because the muon
+// Yukawa coupling changes in the first iteration.
+TEST_CASE("conversion_to_onshell_me2_and_muon_yukawa_coupling_no_convergence")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.set_Mu(2000);
+   model.get_physical().MCha(1) = 2000;
+   model.get_physical().MSm(0) = 520;
+   model.get_physical().MSm(1) = 600;
+
+   const std::string log = convert_to_onshell_with_log(model, eps, 1);
+
+   INFO(log);
+
+   const auto& problems = model.get_problems();
+
+   CHECK(problems.no_me2_convergence());
+   CHECK(problems.get_me2_convergence_problem().iterations == 1);
+   CHECK(problems.get_me2_convergence_problem().precision > 0);
+   CHECK(log.find("for mse and ym did not converge") != std::string::npos);
+   CHECK(problems.get_warnings().find("conversion for me2 failed") != std::string::npos);
+}
+
+// Both warnings, the inconsistent smuon pole masses and the missing
+// convergence of me2(1,1), are reported together.
+TEST_CASE("conversion_to_onshell_me2_inconsistent_and_no_convergence")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.set_Mu(2000);
+   model.get_physical().MCha(1) = 2000;
+   model.get_physical().MSm(0) = 450;
+   model.get_physical().MSm(1) = 705;
+
+   const std::string log = convert_to_onshell_with_log(model, eps, 1);
+
+   INFO(log);
+
+   const auto& problems = model.get_problems();
+   const std::string warnings = problems.get_warnings();
+
+   INFO(warnings);
+
+   CHECK(problems.no_me2_convergence());
+   CHECK(problems.inconsistent_smuon_pole_masses());
+   CHECK(warnings.find("GeV), mass of left-like smuon") != std::string::npos);
 }
 
 // For this parameter point the muon Yukawa coupling depends strongly

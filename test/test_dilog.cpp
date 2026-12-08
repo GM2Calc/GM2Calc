@@ -95,6 +95,33 @@ TEST_CASE("complex dilog")
 }
 
 
+// complex dilog for |z|^2 < epsilon (series expansion) and for very
+// large |z|, where 1 - 1/z == 1 in double precision (for the last
+// point even the imaginary part of 1/z underflows).  Reference values
+// calculated with mpmath with 40 digits.
+TEST_CASE("complex dilog small and large arguments")
+{
+   const struct Data {
+      std::complex<double> x;
+      std::complex<double> y;
+   } data[] = {
+      {{1e-09, 2e-09}, {9.9999999925e-10, 2.000000001e-09}},
+      {{-3e-10, 1e-10}, {-2.9999999998e-10, 9.9999999985e-11}},
+      {{1e+20, 1e+20}, {-1075.269090203543, 109.32336097009582}},
+      {{-1e+18, 3e+18}, {-908.1521905516911, 53.2066322558419}},
+      {{1e+300, 1e-300}, {-238582.1251033942, 2170.1353237246394}},
+   };
+
+   const double eps = 1e-15;
+
+   for (const auto& d: data) {
+      INFO("z = " << d.x);
+      CHECK_CLOSE(std::real(gm2calc::dilog(d.x)), std::real(d.y), eps);
+      CHECK_CLOSE(std::imag(gm2calc::dilog(d.x)), std::imag(d.y), eps);
+   }
+}
+
+
 TEST_CASE("real clausen_2")
 {
    const struct Data {
