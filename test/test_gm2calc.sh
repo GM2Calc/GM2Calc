@@ -193,6 +193,15 @@ test_detailed_output_with_problems() {
     expect_output 0 "Problem: .*tachyon" run_with_config gm2calc "$1" " 0 1\n 1 2\n 3 1\n"
 }
 
+# THDM with tachyons (gauge basis with negative m_{12}^2): with forced
+# output the result is written, but the problem is reported on stderr
+# and the exit code is 1, as for the MSSM
+test_thdm_problems_force_output() {
+    printf "%s" "test_thdm_problems_force_output"
+    expect_output 1 "Problem: .*tachyon" \
+        sh -c "printf 'Block GM2CalcConfig\n 3 1\nBlock MINPAR\n 3 3\n 11 0.7\n 12 0.6\n 13 0.5\n 14 0.4\n 15 0.3\n 18 -40000\n 24 2\n' | ${GM2CALC} --thdm-input-file=-"
+}
+
 # massless light fermions u, d and e in the THDM yield a finite a_mu
 test_thdm_massless_light_fermions() {
     printf "%s" "test_thdm_massless_light_fermions"
@@ -300,6 +309,7 @@ test_error_in_spinfo "${BASEDIR}/test_points/problems_funcs_M1_zero.in"
 test_warning_in_spinfo "${BASEDIR}/../input/example.slha"
 test_detailed_output_with_problems "${BASEDIR}/test_points/problems_funcs_Fa_Fb.in"
 test_thdm_massless_light_fermions "${BASEDIR}/../input/example.thdm"
+test_thdm_problems_force_output
 test_not_finite_force_output "${BASEDIR}/../input/example.gm2"
 test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 0\\n" "missing msq(2,2), minimal output" "mq2\\(2,2\\)"
 test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 1\\n" "missing msq(2,2), minimal output with uncertainty" "mq2\\(2,2\\)"

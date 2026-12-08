@@ -21,6 +21,10 @@
  * @brief Command line program gm2calc.x, which reads the input from an
  * SLHA-like file, calculates a_mu and its uncertainty and writes the
  * result.
+ *
+ * The program flow is: parse the command line, read the
+ * configuration and the model from the input, then write the result
+ * in the chosen output format (minimal, detailed or SLHA).
  */
 
 #include "gm2calc/gm2_1loop.hpp"
@@ -33,53 +37,38 @@
 
 #include "MSSMNoFV/gm2_1loop_helpers.hpp"
 #include "MSSMNoFV/gm2_2loop_helpers.hpp"
-#include "THDM/gm2_2loop_helpers.hpp"
 #include "gm2_config_options.hpp"
 #include "gm2_log.hpp"
 #include "gm2_slha_io.hpp"
 
 #include <cmath>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
-#include <limits>
+#include <sstream>
 #include <string>
-#include <tuple>
-#include <utility>
-
-#define FORMAT_AMU(amu) std::scientific << std::setprecision(8) << std::setw(15) << (amu)
-#define FORMAT_DEL(amu) std::scientific << std::setprecision(8) << std::setw(14) << (amu)
-#define FORMAT_PCT(pct) std::fixed << std::setprecision(1) << std::setw(2) << (pct)
 
 namespace {
 
-/// MSSMNoFV reader function
-using MSSMNoFV_reader = std::function<void(
-   gm2calc::MSSMNoFV_onshell&, const gm2calc::GM2_slha_io& slha_io)>;
+using gm2calc::Config_options;
 
-/// MSSMNoFV writer function
-using MSSMNoFV_writer = std::function<void(
-   const gm2calc::MSSMNoFV_onshell&, const gm2calc::Config_options& options,
-   gm2calc::GM2_slha_io& slha_io)>;
+// ====================================================================
+// command line
+// ====================================================================
 
-/// THDM writer function
-using THDM_writer = std::function<void(const gm2calc::THDM&,
-                                       const gm2calc::Config_options& options,
-                                       gm2calc::GM2_slha_io& slha_io)>;
+/// input format, chosen on the command line
+enum class Input_type { SLHA, GM2Calc, THDM };
 
-/**
- * @class Gm2_cmd_line_options
- * @brief command line options for GM2Calc
- */
-struct Gm2_cmd_line_options {
-   enum E_input_type { SLHA, GM2Calc, THDM };
-
-   std::string input_source; ///< input source (file name or `-' for stdin)
-   E_input_type input_type{SLHA}; ///< input format (SLHA, GM2Calc or THDM)
-
-   static bool starts_with(const std::string& str, const std::string& prefix) {
-      return str.compare(0, prefix.size(), prefix) == 0;
-   }
+/// command line options
+struct Cmd_line_options {
+   std::string input_source;            ///< file name or `-' for stdin
+   Input_type input_type{Input_type::SLHA}; ///< input format
 };
+
+bool starts_with(const std::string& str, const std::string& prefix)
+{
+   return str.compare(0, prefix.size(), prefix) == 0;
+}
 
 void print_usage(const char* program_name)
 {
@@ -95,164 +84,198 @@ void print_usage(const char* program_name)
 }
 
 /**
- * Checks whether the given string is a specification of an input file
- * and processes it, if so.
- *
- * @param str option string
- * @param options option struct to modify
- *
- * @return true if option string has been processed, false otherwise
- */
-bool process_input_type(const std::string& str, Gm2_cmd_line_options& options)
-{
-   static const struct Input_file_options {
-      std::string input_source;
-      Gm2_cmd_line_options::E_input_type input_type;
-   } input_file_options[] = {
-      { "--slha-input-file="   , Gm2_cmd_line_options::SLHA    },
-      { "--gm2calc-input-file=", Gm2_cmd_line_options::GM2Calc },
-      { "--thdm-input-file="   , Gm2_cmd_line_options::THDM    }
-   };
-
-   for (const auto& ifo: input_file_options) {
-      if (Gm2_cmd_line_options::starts_with(str, ifo.input_source)) {
-         options.input_source = str.substr(ifo.input_source.length());
-         options.input_type = ifo.input_type;
-         return true; // option has been processed
-      }
-   }
-
-   return false; // option has not been processed
-}
-
-/**
- * Parses command line options
+ * Parses the command line options.  Exits the program for --help and
+ * --version, for unknown options and if no input source is given.
  *
  * @param argc number of command line arguments
  * @param argv array of command line arguments
  *
- * @return object with extracted information
+ * @return command line options
  */
-Gm2_cmd_line_options get_cmd_line_options(int argc, const char* argv[])
+Cmd_line_options get_cmd_line_options(int argc, const char* argv[])
 {
-   Gm2_cmd_line_options options;
+   static const struct {
+      const char* prefix;
+      Input_type input_type;
+   } input_file_options[] = {
+      { "--slha-input-file="   , Input_type::SLHA    },
+      { "--gm2calc-input-file=", Input_type::GM2Calc },
+      { "--thdm-input-file="   , Input_type::THDM    }
+   };
+
+   Cmd_line_options options;
 
    for (int i = 1; i < argc; ++i) {
-      const std::string option_string(argv[i]);
+      const std::string option(argv[i]);
+      bool processed = false;
 
-      if (process_input_type(option_string, options)) {
+      for (const auto& ifo: input_file_options) {
+         const std::string prefix(ifo.prefix);
+         if (starts_with(option, prefix)) {
+            options.input_source = option.substr(prefix.length());
+            options.input_type = ifo.input_type;
+            processed = true;
+            break;
+         }
+      }
+
+      if (processed) {
          continue;
       }
 
-      if (option_string == "--help" || option_string == "-h") {
+      if (option == "--help" || option == "-h") {
          print_usage(argv[0]);
-         exit(EXIT_SUCCESS);
+         std::exit(EXIT_SUCCESS);
       }
 
-      if (option_string == "--version" || option_string == "-v") {
+      if (option == "--version" || option == "-v") {
          std::cout << GM2CALC_VERSION << '\n';
-         exit(EXIT_SUCCESS);
+         std::exit(EXIT_SUCCESS);
       }
 
-      ERROR("Unrecognized command line option: " << option_string);
-      exit(EXIT_FAILURE);
+      ERROR("Unrecognized command line option: " << option);
+      std::exit(EXIT_FAILURE);
+   }
+
+   if (options.input_source.empty()) {
+      ERROR(std::string("No input source given!\n") +
+            "Examples: \n" +
+            "   " + argv[0] + " --slha-input-file=<file>     # MSSM SLHA input\n"
+            "   " + argv[0] + " --gm2calc-input-file=<file>  # MSSM GM2Calc input\n"
+            "   " + argv[0] + " --thdm-input-file=<file>     # THDM input");
+      std::exit(EXIT_FAILURE);
    }
 
    return options;
 }
 
 /**
- * Set the config options to default values, depending on the input
- * parameter set (chosen by the user).
- *
- * If SLHA input format has been selected, the default output format
- * will be SLHA format.  By default \f$a_\mu\f$ will be written to the
- * block GM2Calc[0].
- *
- * If GM2Calc input format has been chosen, the default values set in
- * \a Config_options are used.
- *
- * @param config_options configuration options
- * @param options command line options
+ * Returns the default output format for the given input format: the
+ * detailed output for the GM2Calc input format, otherwise the SLHA
+ * output with a_mu in the block GM2CalcOutput.
  */
-void set_to_default(gm2calc::Config_options& config_options,
-                    const Gm2_cmd_line_options& options)
+Config_options::E_output_format default_output_format(Input_type input_type)
 {
-   switch (options.input_type) {
-   case Gm2_cmd_line_options::SLHA:
-      config_options.output_format = gm2calc::Config_options::GM2Calc;
-      break;
-   case Gm2_cmd_line_options::GM2Calc:
-      config_options.output_format = gm2calc::Config_options::Detailed;
-      break;
-   case Gm2_cmd_line_options::THDM:
-      config_options.output_format = gm2calc::Config_options::GM2Calc;
-      break;
-   default:
-      throw gm2calc::ESetupError("Unknown input option");
-      break;
+   return input_type == Input_type::GM2Calc ? Config_options::Detailed
+                                            : Config_options::GM2Calc;
+}
+
+// ====================================================================
+// reading the model
+// ====================================================================
+
+/**
+ * Creates the MSSMNoFV model from the SLHA i/o object: in the SLHA
+ * input format the DR-bar parameters are converted to the on-shell
+ * scheme, in the GM2Calc input format the masses are calculated from
+ * the given on-shell parameters.
+ */
+gm2calc::MSSMNoFV_onshell read_mssmnofv(const gm2calc::GM2_slha_io& slha_io,
+                                        Input_type input_type,
+                                        const Config_options& options)
+{
+   gm2calc::MSSMNoFV_onshell model;
+   model.do_force_output(options.force_output);
+   model.set_verbose_output(options.verbose_output);
+
+   if (input_type == Input_type::SLHA) {
+      slha_io.fill_slha(model);
+      model.convert_to_onshell();
+   } else {
+      slha_io.fill_gm2calc(model);
+      model.calculate_masses();
    }
+
+   return model;
 }
 
 /**
- * Prints output if an error has occured.
+ * Creates the THDM from the SLHA i/o object.  The basis (mass or
+ * gauge basis) is determined from the parameters that are set.
  *
- * @param error error object
- * @param slha_io SLHA object
- * @param config_options configuration options
+ * @throw gm2calc::EInvalidInput if both or none of the bases are given
  */
-void print_error(const gm2calc::Error& error,
-                 gm2calc::GM2_slha_io& slha_io,
-                 const gm2calc::Config_options& config_options)
+gm2calc::THDM read_thdm(const gm2calc::GM2_slha_io& slha_io,
+                        const Config_options& options)
 {
-   switch (config_options.output_format) {
-   case gm2calc::Config_options::NMSSMTools:
-   case gm2calc::Config_options::SPheno:
-   case gm2calc::Config_options::GM2Calc:
-      // print SPINFO block with error description
-      slha_io.fill_block_entry("SPINFO", 1, "GM2Calc");
-      slha_io.fill_block_entry("SPINFO", 2, GM2CALC_VERSION);
-      slha_io.fill_block_entry("SPINFO", 4, error.what());
-      slha_io.write_to_stream(std::cout);
-      break;
-   default:
-      ERROR(error.what());
-      break;
+   gm2calc::SM sm;
+   gm2calc::thdm::Mass_basis mass_basis;
+   gm2calc::thdm::Gauge_basis gauge_basis;
+   slha_io.fill(sm);
+   slha_io.fill(mass_basis);
+   slha_io.fill(gauge_basis);
+
+   gm2calc::thdm::Config config;
+   config.force_output = options.force_output;
+   config.running_couplings = options.running_couplings;
+
+   const bool is_mass_basis =
+      mass_basis.mh != 0 || mass_basis.mH != 0 || mass_basis.mA != 0 ||
+      mass_basis.mHp != 0 || mass_basis.sin_beta_minus_alpha != 0;
+   const bool is_gauge_basis =
+      gauge_basis.lambda.head<5>().cwiseAbs().maxCoeff() != 0;
+
+   if (is_mass_basis && !is_gauge_basis) {
+      return gm2calc::THDM(mass_basis, sm, config);
    }
+   if (is_gauge_basis && !is_mass_basis) {
+      return gm2calc::THDM(gauge_basis, sm, config);
+   }
+
+   throw gm2calc::EInvalidInput("Cannot distinguish between mass and gauge basis.");
 }
 
-/**
- * Calculates a_mu for a given set of configuration options (loop
- * order, tan(beta) resummation).
- *
- * @param model model (must be initialized)
- * @param options configuration options
- *
- * @return a_mu
- */
+// ====================================================================
+// calculation of a_mu and its uncertainty
+// ====================================================================
+
+/// calculates a_mu up to the configured loop order, with or without tan(beta) resummation
 double calculate_amu(const gm2calc::MSSMNoFV_onshell& model,
-                     const gm2calc::Config_options& options)
+                     const Config_options& options)
 {
    double result = 0.0;
 
-   if (options.tanb_resummation) {
-      if (options.loop_order > 0) {
-         result += gm2calc::calculate_amu_1loop(model);
-      }
-      if (options.loop_order > 1) {
-         result += gm2calc::calculate_amu_2loop(model);
-      }
-   } else {
-      // no tan(beta) resummation
-      if (options.loop_order > 0) {
-         result += gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model);
-      }
-      if (options.loop_order > 1) {
-         result += gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model);
-      }
+   if (options.loop_order > 0) {
+      result += options.tanb_resummation
+                   ? gm2calc::calculate_amu_1loop(model)
+                   : gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model);
+   }
+   if (options.loop_order > 1) {
+      result += options.tanb_resummation
+                   ? gm2calc::calculate_amu_2loop(model)
+                   : gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model);
    }
 
    return result;
+}
+
+/// calculates a_mu up to the configured loop order
+double calculate_amu(const gm2calc::THDM& model, const Config_options& options)
+{
+   double result = 0.0;
+
+   if (options.loop_order > 0) {
+      result += gm2calc::calculate_amu_1loop(model);
+   }
+   if (options.loop_order > 1) {
+      result += gm2calc::calculate_amu_2loop(model);
+   }
+
+   return result;
+}
+
+/// calculates the uncertainty of a_mu at the configured loop order (0, 1 or 2)
+template <class Model>
+double calculate_uncertainty(const Model& model, const Config_options& options)
+{
+   switch (options.loop_order) {
+   case 0:
+      return gm2calc::calculate_uncertainty_amu_0loop(model);
+   case 1:
+      return gm2calc::calculate_uncertainty_amu_1loop(model);
+   default:
+      return gm2calc::calculate_uncertainty_amu_2loop(model);
+   }
 }
 
 /**
@@ -270,7 +293,7 @@ double calculate_amu(const gm2calc::MSSMNoFV_onshell& model,
  * output is not forced
  */
 double check_finite(double value, const std::string& name,
-                    const gm2calc::Config_options& options)
+                    const Config_options& options)
 {
    if (!std::isfinite(value)) {
       const std::string msg = name + " is not finite (" +
@@ -283,607 +306,379 @@ double check_finite(double value, const std::string& name,
    return value;
 }
 
-/**
- * Calculates a_mu for a given set of configuration options (loop
- * order).
- *
- * @param model model (must be initialized)
- * @param options configuration options
- *
- * @return a_mu
- */
-double calculate_amu(const gm2calc::THDM& model,
-                     const gm2calc::Config_options& options)
-{
-   double result = 0.0;
+/// a_mu at 1- and 2-loop level without tan(beta) resummation and the 2-loop tan(beta) correction
+struct Amu_non_tan_beta_resummed {
+   double amu_1l{0.0};
+   double amu_2l{0.0};
+   double amu_2l_tanb_approx{0.0}; ///< 2-loop tan(beta) correction, amu_1l * (tan_beta_cor - 1)
+   std::string error; ///< error message, empty if no error occurred
+};
 
-   if (options.loop_order > 0) {
-      result += gm2calc::calculate_amu_1loop(model);
+/**
+ * Calculates a_mu without tan(beta) resummation and the 2-loop
+ * tan(beta) correction derived from it.  If the calculation fails, it
+ * is repeated with forced output and the error message is returned.
+ *
+ * @param model the model
+ * @param tan_beta_cor tan(beta) correction factor 1/(1 + Delta_mu)
+ */
+Amu_non_tan_beta_resummed calculate_amu_non_tan_beta_resummed(
+   const gm2calc::MSSMNoFV_onshell& model, double tan_beta_cor)
+{
+   Amu_non_tan_beta_resummed result;
+
+   try {
+      gm2calc::MSSMNoFV_onshell model_except(model);
+      model_except.do_force_output(false);
+      result.amu_1l = gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model_except);
+      result.amu_2l = gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model_except);
+   } catch (const gm2calc::Error& error) {
+      result.error = error.what();
+      gm2calc::MSSMNoFV_onshell model_no_except(model);
+      model_no_except.do_force_output(true);
+      result.amu_1l = gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model_no_except);
+      result.amu_2l = gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model_no_except);
    }
-   if (options.loop_order > 1) {
-      result += gm2calc::calculate_amu_2loop(model);
-   }
+
+   result.amu_2l_tanb_approx = (tan_beta_cor - 1.) * result.amu_1l;
 
    return result;
 }
 
-/**
- * Calculates uncertainty of a_mu for a given set of configuration
- * options (loop order, tan(beta) resummation).
- *
- * @param model model (must be initialized)
- * @param options configuration options
- *
- * @return a_mu
- */
-template<class Model>
-double calculate_uncertainty(const Model& model,
-                             const gm2calc::Config_options& options)
-{
-   double result = std::numeric_limits<double>::signaling_NaN();
+// ====================================================================
+// problems
+// ====================================================================
 
-   switch (options.loop_order) {
-   case 0:
-      result = gm2calc::calculate_uncertainty_amu_0loop(model);
+/**
+ * Prints the problems and warnings of the MSSMNoFV to stderr.
+ *
+ * @return exit code: EXIT_FAILURE if there is a problem (possible
+ * only with forced output), EXIT_SUCCESS otherwise
+ */
+int report_problems(const gm2calc::MSSMNoFV_onshell& model)
+{
+   const auto& problems = model.get_problems();
+
+   if (problems.have_problem() || problems.have_warning()) {
+      std::cerr << problems << '\n';
+   }
+
+   return problems.have_problem() ? EXIT_FAILURE : EXIT_SUCCESS;
+}
+
+/**
+ * The problems of the THDM are not printed here, because the THDM
+ * prints them itself as a warning when it is created with forced
+ * output (without forced output it throws).
+ *
+ * @return exit code: EXIT_FAILURE if there is a problem (possible
+ * only with forced output), EXIT_SUCCESS otherwise
+ */
+int report_problems(const gm2calc::THDM& model)
+{
+   return model.get_problems().have_problem() ? EXIT_FAILURE : EXIT_SUCCESS;
+}
+
+// ====================================================================
+// output
+// ====================================================================
+
+/// formats a_mu (or its uncertainty) in scientific notation
+std::string format_amu(double amu, int width = 15)
+{
+   std::ostringstream ostr;
+   ostr << std::scientific << std::setprecision(8) << std::setw(width) << amu;
+   return ostr.str();
+}
+
+/// formats the ratio value/reference in percent
+std::string format_percent(double value, double reference)
+{
+   std::ostringstream ostr;
+   ostr << std::fixed << std::setprecision(1) << 100. * value / reference;
+   return ostr.str();
+}
+
+/// formats the share of value in the full 1L + 2L result
+std::string format_share(double value, double amu_best)
+{
+   return " (" + format_percent(value, amu_best) + "% of full 1L + 2L result)";
+}
+
+/// formats an entry of the detailed output: indented label followed by the value
+std::string format_entry(const std::string& label, double amu)
+{
+   std::ostringstream ostr;
+   ostr << "   " << std::left << std::setw(10) << label << format_amu(amu);
+   return ostr.str();
+}
+
+/// header with the best value of a_mu and its uncertainty
+std::string format_header(const std::string& title, double amu, double damu)
+{
+   const std::string line(68, '=');
+   return line + "\n   " + title + " = " + format_amu(amu) + " +- " +
+      format_amu(damu, 14) + '\n' + line + "\n\n";
+}
+
+/// section header of the detailed output
+std::string format_section(const std::string& title)
+{
+   const std::string line(30, '=');
+   return line + "\n   " + title + '\n' + line + "\n\n";
+}
+
+const char* const separator = "   -------------------------------\n";
+
+/// prints a_mu (or its uncertainty) as a single number
+template <class Model>
+void print_minimal(const Model& model, const Config_options& options)
+{
+   // a_mu is checked also if only its uncertainty is printed
+   const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
+   const auto value = options.calculate_uncertainty
+                         ? check_finite(calculate_uncertainty(model, options), "uncertainty of a_mu", options)
+                         : amu;
+
+   std::cout << std::scientific << std::setprecision(8) << value << '\n';
+}
+
+/**
+ * Prints the detailed a_mu calculation in the MSSMNoFV: 1-loop and
+ * 2-loop with and without tan(beta) resummation and the individual
+ * contributions.
+ */
+void print_detailed(const gm2calc::MSSMNoFV_onshell& model,
+                    const Config_options& options)
+{
+   const auto& problems = model.get_problems();
+   const std::string problems_str = problems.have_problem()
+      ? problems.get_problems() + " (with tan(beta) resummation)\n\n" : "";
+
+   const double amu_1l = gm2calc::calculate_amu_1loop(model);
+   const double amu_2l_photonic_chipm = gm2calc::amu2LChipmPhotonic(model);
+   const double amu_2l_photonic_chi0 = gm2calc::amu2LChi0Photonic(model);
+   const double amu_2l_a_sfermion = gm2calc::amu2LaSferm(model);
+   const double amu_2l_a_cha = gm2calc::amu2LaCha(model);
+   const double amu_2l_ferm_sferm_approx = gm2calc::amu2LFSfapprox(model);
+   const double amu_2l = gm2calc::calculate_amu_2loop(model);
+   const double amu_2l_uncertainty = gm2calc::calculate_uncertainty_amu_2loop(model);
+   const double tan_beta_cor = gm2calc::tan_beta_cor(model);
+
+   const auto non_resummed = calculate_amu_non_tan_beta_resummed(model, tan_beta_cor);
+   const std::string non_resummed_error =
+      non_resummed.error.empty() ? "" : " (" + non_resummed.error + ")";
+
+   const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
+   check_finite(amu_2l_uncertainty, "uncertainty of a_mu", options);
+
+   std::ostream& out = std::cout;
+
+   out << format_header("amu (1-loop + 2-loop best)", amu_best, amu_2l_uncertainty)
+       << problems_str
+       << format_section("amu (1-loop) corrections");
+
+   out << "full 1L with tan(beta) resummation:\n"
+       << format_entry("chi^0", gm2calc::amu1LChi0(model)) << '\n'
+       << format_entry("chi^+-", gm2calc::amu1LChipm(model)) << '\n'
+       << separator
+       << format_entry("sum", amu_1l) << format_share(amu_1l, amu_best) << "\n\n";
+
+   out << "full 1L without tan(beta) resummation:\n"
+       << format_entry("", non_resummed.amu_1l) << non_resummed_error << "\n\n";
+
+   out << "1L approximation with tan(beta) resummation:\n"
+       << format_entry("W-H-nu", gm2calc::amu1LWHnu(model) * tan_beta_cor) << '\n'
+       << format_entry("W-H-muL", gm2calc::amu1LWHmuL(model) * tan_beta_cor) << '\n'
+       << format_entry("B-H-muL", gm2calc::amu1LBHmuL(model) * tan_beta_cor) << '\n'
+       << format_entry("B-H-muR", gm2calc::amu1LBHmuR(model) * tan_beta_cor) << '\n'
+       << format_entry("B-muL-muR", gm2calc::amu1LBmuLmuR(model) * tan_beta_cor) << '\n'
+       << separator
+       << format_entry("sum", gm2calc::amu1Lapprox(model)) << "\n\n";
+
+   out << format_section("amu (2-loop) corrections");
+
+   out << "2L best with tan(beta) resummation:\n"
+       << format_entry("", amu_2l) << format_share(amu_2l, amu_best) << "\n\n";
+
+   out << "2L best without tan(beta) resummation:\n"
+       << format_entry("", non_resummed.amu_2l) << non_resummed_error << "\n\n";
+
+   const double amu_2l_photonic = amu_2l_photonic_chipm + amu_2l_photonic_chi0;
+   out << "photonic with tan(beta) resummation:\n"
+       << format_entry("chi^0", amu_2l_photonic_chi0) << '\n'
+       << format_entry("chi^+-", amu_2l_photonic_chipm) << '\n'
+       << separator
+       << format_entry("sum", amu_2l_photonic) << format_share(amu_2l_photonic, amu_best) << "\n\n";
+
+   out << "fermion/sfermion approximation with tan(beta) resummation:\n"
+       << format_entry("W-H-nu", gm2calc::amu2LWHnu(model) * tan_beta_cor) << '\n'
+       << format_entry("W-H-muL", gm2calc::amu2LWHmuL(model) * tan_beta_cor) << '\n'
+       << format_entry("B-H-muL", gm2calc::amu2LBHmuL(model) * tan_beta_cor) << '\n'
+       << format_entry("B-H-muR", gm2calc::amu2LBHmuR(model) * tan_beta_cor) << '\n'
+       << format_entry("B-muL-muR", gm2calc::amu2LBmuLmuR(model) * tan_beta_cor) << '\n'
+       << separator
+       << format_entry("sum", amu_2l_ferm_sferm_approx)
+       << format_share(amu_2l_ferm_sferm_approx, amu_best) << "\n\n";
+
+   const double amu_2l_a = amu_2l_a_sfermion + amu_2l_a_cha;
+   out << "2L(a) (1L insertions into 1L SM diagram) with tan(beta) resummation:\n"
+       << format_entry("sfermion", amu_2l_a_sfermion) << '\n'
+       << format_entry("cha^+-", amu_2l_a_cha) << '\n'
+       << separator
+       << format_entry("sum", amu_2l_a) << format_share(amu_2l_a, amu_best) << "\n\n";
+
+   out << "tan(beta) correction:\n"
+          "   amu(1L) * (1 / (1 + Delta_mu) - 1) = " << format_amu(non_resummed.amu_2l_tanb_approx)
+       << " (" << format_percent(non_resummed.amu_2l_tanb_approx, non_resummed.amu_1l) << "%)\n";
+}
+
+/**
+ * Prints the detailed a_mu calculation in the THDM: 1-loop and
+ * 2-loop (bosonic and fermionic) contributions.
+ */
+void print_detailed(const gm2calc::THDM& model, const Config_options& options)
+{
+   const double amu_1l = gm2calc::calculate_amu_1loop(model);
+   const double amu_2l = gm2calc::calculate_amu_2loop(model);
+   const double amu_2l_B = gm2calc::calculate_amu_2loop_bosonic(model);
+   const double amu_2l_F = gm2calc::calculate_amu_2loop_fermionic(model);
+   const double amu_2l_uncertainty = check_finite(
+      gm2calc::calculate_uncertainty_amu_2loop(model), "uncertainty of a_mu", options);
+   const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
+
+   std::cout
+      << format_header("amu (1-loop + 2-loop)", amu_best, amu_2l_uncertainty)
+      << format_section("amu (1-loop) corrections")
+      << "full 1L: " << format_amu(amu_1l) << format_share(amu_1l, amu_best) << "\n\n"
+      << format_section("amu (2-loop) corrections")
+      << "bosonic   2L: " << format_amu(amu_2l_B) << " (" << format_percent(amu_2l_B, amu_2l) << "% of 2L result)\n"
+      << "fermionic 2L: " << format_amu(amu_2l_F) << " (" << format_percent(amu_2l_F, amu_2l) << "% of 2L result)\n"
+      << "sum         : " << format_amu(amu_2l) << format_share(amu_2l, amu_best) << '\n';
+}
+
+/// fills the SPINFO block with the program name, version and the given message
+void fill_spinfo(gm2calc::GM2_slha_io& slha_io, unsigned key, const std::string& message)
+{
+   slha_io.fill_block_entry("SPINFO", 1, "GM2Calc");
+   slha_io.fill_block_entry("SPINFO", 2, GM2CALC_VERSION);
+   slha_io.fill_block_entry("SPINFO", key, message);
+}
+
+/**
+ * Writes a_mu (and its uncertainty, if requested) to the SLHA i/o
+ * object, together with the input, and prints it.  The output block
+ * of a_mu depends on the output format.
+ */
+template <class Model>
+void write_slha(const Model& model, const Config_options& options,
+                gm2calc::GM2_slha_io& slha_io)
+{
+   const double amu = check_finite(calculate_amu(model, options), "a_mu", options);
+   const std::string amu_comment = "Delta(g-2)_muon/2";
+
+   switch (options.output_format) {
+   case Config_options::NMSSMTools:
+      slha_io.fill_block_entry("LOWEN", 6, amu, amu_comment);
       break;
-   case 1:
-      result = gm2calc::calculate_uncertainty_amu_1loop(model);
-      break;
-   case 2:
-      result = gm2calc::calculate_uncertainty_amu_2loop(model);
+   case Config_options::SPheno:
+      slha_io.fill_block_entry("SPhenoLowEnergy", 21, amu, amu_comment);
       break;
    default:
-      ERROR("loop order > 2 not supported!");
+      slha_io.fill_block_entry("GM2CalcOutput", 0, amu, amu_comment);
       break;
    }
 
-   return result;
+   if (options.calculate_uncertainty) {
+      const double damu = check_finite(calculate_uncertainty(model, options),
+                                       "uncertainty of a_mu", options);
+      slha_io.fill_block_entry("GM2CalcOutput", 1, damu,
+                               "uncertainty of Delta(g-2)_muon/2");
+   }
+
+   if (model.get_problems().have_warning()) {
+      fill_spinfo(slha_io, 3, model.get_problems().get_warnings());
+   }
+
+   slha_io.write_to_stream(std::cout);
 }
 
 /**
- * Reads parameters from SLHA i/o object (SLHA scheme) and initializes
- * model accordingly.
+ * Prints the model (verbose output) and its problems to stderr and
+ * the result in the configured output format to stdout.
  *
- * @param model model to initialize
- * @param slha_io SLHA i/o object to read parameters from
+ * @return exit code
  */
-struct SLHA_reader {
-   void operator()(gm2calc::MSSMNoFV_onshell& model,
-                   const gm2calc::GM2_slha_io& slha_io)
-   {
-      slha_io.fill_slha(model);
-      model.convert_to_onshell();
+template <class Model>
+int write_output(const Model& model, const Config_options& options,
+                 gm2calc::GM2_slha_io& slha_io)
+{
+   if (options.verbose_output) {
+      VERBOSE(model);
    }
-};
+
+   const int exit_code = report_problems(model);
+
+   switch (options.output_format) {
+   case Config_options::Minimal:
+      print_minimal(model, options);
+      break;
+   case Config_options::Detailed:
+      print_detailed(model, options);
+      break;
+   default:
+      write_slha(model, options, slha_io);
+      break;
+   }
+
+   return exit_code;
+}
 
 /**
- * Reads parameters from SLHA i/o object in GM2Calc-specific input
- * scheme and initializes model accordingly.
- *
- * @param model model to initialize
- * @param slha_io SLHA i/o object to read parameters from
+ * Prints an error: in the SLHA output formats in the SPINFO block
+ * (together with the input), otherwise to stderr.
  */
-
-struct GM2Calc_reader {
-   void operator()(gm2calc::MSSMNoFV_onshell& model,
-                   const gm2calc::GM2_slha_io& slha_io)
-   {
-      slha_io.fill_gm2calc(model);
-      model.calculate_masses();
-   }
-};
-
-/**
- * Reads THDM parameters from SLHA i/o object and initializes model
- * accordingly.
- *
- * @param model model to initialize
- * @param slha_io SLHA i/o object to read parameters from
- */
-
-struct THDM_reader {
-   gm2calc::THDM operator()(const gm2calc::GM2_slha_io& slha_io,
-                            const gm2calc::Config_options& options)
-   {
-      gm2calc::SM sm;
-      gm2calc::thdm::Mass_basis mass_basis;
-      gm2calc::thdm::Gauge_basis gauge_basis;
-      slha_io.fill(sm);
-      slha_io.fill(mass_basis);
-      slha_io.fill(gauge_basis);
-
-      gm2calc::thdm::Config thdm_config;
-      thdm_config.force_output = options.force_output;
-      thdm_config.running_couplings = options.running_couplings;
-
-      // test for unset parameters to decide which basis to use
-      if ((mass_basis.mh != 0 || mass_basis.mH != 0 ||
-           mass_basis.mA != 0 || mass_basis.mHp != 0 ||
-           mass_basis.sin_beta_minus_alpha != 0) &&
-          gauge_basis.lambda.head<5>().cwiseAbs().maxCoeff() == 0) {
-         return gm2calc::THDM(mass_basis, sm, thdm_config);
-      } else if (mass_basis.mh == 0 && mass_basis.mH == 0 &&
-                 mass_basis.mA == 0 && mass_basis.mHp == 0 &&
-                 mass_basis.sin_beta_minus_alpha == 0 &&
-                 gauge_basis.lambda.head<5>().cwiseAbs().maxCoeff() != 0) {
-         return gm2calc::THDM(gauge_basis, sm, thdm_config);
-      } else {
-         throw gm2calc::EInvalidInput("Cannot distinguish between mass and gauge basis.");
-      }
-   }
-};
-
-/**
- * Prints a_mu (or the uncertainty) to stdout.
- *
- * @param model the model (must be initialized)
- * @param options calculation options
- * @param slha_io SLHA i/o object where results are stored
- */
-template<class Model>
-struct Minimal_writer {
-   void operator()(const Model& model,
-                   const gm2calc::Config_options& options,
-                   gm2calc::GM2_slha_io& /* unused */)
-   {
-      // a_mu is checked also if only its uncertainty is printed
-      const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
-      const auto value = options.calculate_uncertainty
-                            ? check_finite(calculate_uncertainty(model, options), "uncertainty of a_mu", options)
-                            : amu;
-
-      std::cout << std::scientific << std::setprecision(8) << value << '\n';
-   }
-};
-
-template<class Model>
-struct Detailed_writer;
-
-/**
- * Prints detailed a_mu calculation (1-loop w/ and w/o tan(beta)
- * resummation, 2-loop, and different contributions).
- *
- * @param model the model (must be initialized)
- * @param options calculation options
- * @param slha_io SLHA i/o object where results are stored
- */
-template<>
-struct Detailed_writer<gm2calc::MSSMNoFV_onshell> {
-   void operator()(const gm2calc::MSSMNoFV_onshell& model,
-                   const gm2calc::Config_options& options,
-                   gm2calc::GM2_slha_io& /* unused */)
-   {
-      const std::string error_str = model.get_problems().have_problem()
-                                       ? model.get_problems().get_problems() +
-                                            " (with tan(beta) resummation)\n\n"
-                                       : "";
-
-      const double amu_1l = gm2calc::calculate_amu_1loop(model);
-      const double amu_2l_photonic_chipm = gm2calc::amu2LChipmPhotonic(model);
-      const double amu_2l_photonic_chi0 = gm2calc::amu2LChi0Photonic(model);
-      const double amu_2l_a_sfermion = gm2calc::amu2LaSferm(model);
-      const double amu_2l_a_cha = gm2calc::amu2LaCha(model);
-      const double amu_2l_ferm_sferm_approx = gm2calc::amu2LFSfapprox(model);
-      const double amu_2l = gm2calc::calculate_amu_2loop(model);
-      const double amu_2l_uncertainty =
-         gm2calc::calculate_uncertainty_amu_2loop(model);
-      const double tan_beta_cor = gm2calc::tan_beta_cor(model);
-
-      // no tan(beta) resummation
-      double amu_1l_non_tan_beta_resummed = 0.;
-      double amu_2l_non_tan_beta_resummed = 0.;
-      std::string error_str_non_tan_beta_resummation;
-
-      try {
-         // w/o tan(beta) resummation, allow throwing exceptions
-         gm2calc::MSSMNoFV_onshell model_except(model);
-         model_except.do_force_output(false);
-         amu_1l_non_tan_beta_resummed =
-            gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model_except);
-         amu_2l_non_tan_beta_resummed =
-            gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model_except);
-      } catch (const gm2calc::Error& error) {
-         error_str_non_tan_beta_resummation =
-            " (" + std::string(error.what()) + ")";
-         // try to redo calculation w/o throwing an exception
-         gm2calc::MSSMNoFV_onshell model_no_except(model);
-         model_no_except.do_force_output(true);
-         amu_1l_non_tan_beta_resummed =
-            gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model_no_except);
-         amu_2l_non_tan_beta_resummed =
-            gm2calc::calculate_amu_2loop_non_tan_beta_resummed(model_no_except);
-      }
-
-      const double amu_2l_tanb_approx =
-         (tan_beta_cor - 1.) * amu_1l_non_tan_beta_resummed;
-
-      const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
-      check_finite(amu_2l_uncertainty, "uncertainty of a_mu", options);
-
-      std::cout
-         << "====================================================================\n"
-            "   amu (1-loop + 2-loop best) = "
-         << FORMAT_AMU(amu_best) << " +- "
-         << FORMAT_DEL(amu_2l_uncertainty) << '\n'
-         << "====================================================================\n"
-            "\n"
-         << error_str
-         << "==============================\n"
-            "   amu (1-loop) corrections\n"
-            "==============================\n"
-            "\n"
-            "full 1L with tan(beta) resummation:\n"
-            "   chi^0     " << FORMAT_AMU(gm2calc::amu1LChi0(model)) << '\n'
-         << "   chi^+-    " << FORMAT_AMU(gm2calc::amu1LChipm(model)) << '\n'
-         << "   -------------------------------\n"
-            "   sum       " << FORMAT_AMU(amu_1l)
-                            << " (" << FORMAT_PCT(100. * amu_1l / amu_best)
-                            << "% of full 1L + 2L result)\n"
-            "\n"
-            "full 1L without tan(beta) resummation:\n"
-            "             " << FORMAT_AMU(amu_1l_non_tan_beta_resummed)
-         << error_str_non_tan_beta_resummation << '\n'
-         << "\n"
-            "1L approximation with tan(beta) resummation:\n"
-            "   W-H-nu    " << FORMAT_AMU(gm2calc::amu1LWHnu(model) * tan_beta_cor) << '\n'
-         << "   W-H-muL   " << FORMAT_AMU(gm2calc::amu1LWHmuL(model) * tan_beta_cor) << '\n'
-         << "   B-H-muL   " << FORMAT_AMU(gm2calc::amu1LBHmuL(model) * tan_beta_cor) << '\n'
-         << "   B-H-muR   " << FORMAT_AMU(gm2calc::amu1LBHmuR(model) * tan_beta_cor) << '\n'
-         << "   B-muL-muR " << FORMAT_AMU(gm2calc::amu1LBmuLmuR(model) * tan_beta_cor) << '\n'
-         << "   -------------------------------\n"
-            "   sum       " << FORMAT_AMU(gm2calc::amu1Lapprox(model)) << '\n'
-         << "\n"
-            "==============================\n"
-            "   amu (2-loop) corrections\n"
-            "==============================\n"
-            "\n"
-            "2L best with tan(beta) resummation:\n"
-            "             " << FORMAT_AMU(amu_2l) << " (" << FORMAT_PCT(100. * amu_2l / amu_best)
-         << "% of full 1L + 2L result)\n"
-            "\n"
-            "2L best without tan(beta) resummation:\n"
-            "             " << FORMAT_AMU(amu_2l_non_tan_beta_resummed)
-         << error_str_non_tan_beta_resummation << '\n'
-         << "\n"
-            "photonic with tan(beta) resummation:\n"
-            "   chi^0     " << FORMAT_AMU(amu_2l_photonic_chi0) << '\n'
-         << "   chi^+-    " << FORMAT_AMU(amu_2l_photonic_chipm) << '\n'
-         << "   -------------------------------\n"
-            "   sum       " << FORMAT_AMU(amu_2l_photonic_chipm + amu_2l_photonic_chi0)
-                            << " (" << FORMAT_PCT(100. * (amu_2l_photonic_chipm + amu_2l_photonic_chi0) / amu_best)
-                            << "% of full 1L + 2L result)\n"
-            "\n"
-            "fermion/sfermion approximation with tan(beta) resummation:\n"
-            "   W-H-nu    " << FORMAT_AMU(gm2calc::amu2LWHnu(model) * tan_beta_cor) << '\n'
-         << "   W-H-muL   " << FORMAT_AMU(gm2calc::amu2LWHmuL(model) * tan_beta_cor) << '\n'
-         << "   B-H-muL   " << FORMAT_AMU(gm2calc::amu2LBHmuL(model) * tan_beta_cor) << '\n'
-         << "   B-H-muR   " << FORMAT_AMU(gm2calc::amu2LBHmuR(model) * tan_beta_cor) << '\n'
-         << "   B-muL-muR " << FORMAT_AMU(gm2calc::amu2LBmuLmuR(model) * tan_beta_cor) << '\n'
-         << "   -------------------------------\n"
-            "   sum       " << FORMAT_AMU(amu_2l_ferm_sferm_approx)
-                            << " (" << FORMAT_PCT(100. * amu_2l_ferm_sferm_approx / amu_best)
-                            << "% of full 1L + 2L result)\n"
-            "\n"
-            "2L(a) (1L insertions into 1L SM diagram) with tan(beta) "
-            "resummation:\n"
-            "   sfermion  " << FORMAT_AMU(amu_2l_a_sfermion) << '\n'
-         << "   cha^+-    " << FORMAT_AMU(amu_2l_a_cha) << '\n'
-         << "   -------------------------------\n"
-            "   sum       " << FORMAT_AMU(amu_2l_a_sfermion + amu_2l_a_cha)
-                            << " (" << FORMAT_PCT(100. * (amu_2l_a_sfermion + amu_2l_a_cha) / amu_best)
-                            << "% of full 1L + 2L result)\n"
-            "\n"
-            "tan(beta) correction:\n"
-            "   amu(1L) * (1 / (1 + Delta_mu) - 1) = " << FORMAT_AMU(amu_2l_tanb_approx)
-                            << " (" << FORMAT_PCT(100. * amu_2l_tanb_approx / amu_1l_non_tan_beta_resummed)
-         << "%)\n";
-   }
-};
-
-/**
- * Prints detailed a_mu calculation (1-loop, 2-loop, and different
- * contributions).
- *
- * @param model the model (must be initialized)
- * @param options calculation options
- * @param slha_io SLHA i/o object where results are stored
- */
-template<>
-struct Detailed_writer<gm2calc::THDM> {
-   void operator()(const gm2calc::THDM& model,
-                   const gm2calc::Config_options& options,
-                   gm2calc::GM2_slha_io& /* unused */)
-   {
-      const double amu_1l = gm2calc::calculate_amu_1loop(model);
-      const double amu_2l = gm2calc::calculate_amu_2loop(model);
-      const double amu_2l_B = gm2calc::calculate_amu_2loop_bosonic(model);
-      const double amu_2l_F = gm2calc::calculate_amu_2loop_fermionic(model);
-      const double amu_2l_uncertainty = check_finite(
-         gm2calc::calculate_uncertainty_amu_2loop(model), "uncertainty of a_mu", options);
-      const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
-
-      std::cout
-         << "====================================================================\n"
-            "   amu (1-loop + 2-loop) = "
-         << FORMAT_AMU(amu_best) << " +- "
-         << FORMAT_DEL(amu_2l_uncertainty) << '\n'
-         << "====================================================================\n"
-            "\n"
-         << "==============================\n"
-            "   amu (1-loop) corrections\n"
-            "==============================\n"
-            "\n"
-            "full 1L: " << FORMAT_AMU(amu_1l)
-                        << " (" << FORMAT_PCT(100. * amu_1l / amu_best)
-                        << "% of full 1L + 2L result)\n"
-            "\n"
-            "==============================\n"
-            "   amu (2-loop) corrections\n"
-            "==============================\n"
-            "\n"
-            "bosonic   2L: " << FORMAT_AMU(amu_2l_B) << " (" << FORMAT_PCT(100. * amu_2l_B / amu_2l) << "% of 2L result)\n"
-         << "fermionic 2L: " << FORMAT_AMU(amu_2l_F) << " (" << FORMAT_PCT(100. * amu_2l_F / amu_2l) << "% of 2L result)\n"
-         << "sum         : " << FORMAT_AMU(amu_2l) << " (" << FORMAT_PCT(100. * amu_2l / amu_best)
-         << "% of full 1L + 2L result)\n";
-   }
-};
-
-/**
- * Calculates a_mu (and potentially also the uncertainty) and writes
- * it to the SLHA i/o object.
- *
- * @param model the model (must be initialized)
- * @param options calculation options
- * @param slha_io SLHA i/o object where results are stored
- */
-template<class Model>
-struct SLHA_writer {
-   /// SLHA entry (block name, key, value, comment)
-   using SLHA_entry = std::tuple<std::string, int, double, std::string>;
-
-   void operator()(const Model& model,
-                   const gm2calc::Config_options& options,
-                   gm2calc::GM2_slha_io& slha_io)
-   {
-      const SLHA_entry amu_entry = [&] {
-         const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
-         const auto amu_comment = "Delta(g-2)_muon/2";
-
-         switch (options.output_format) {
-         case gm2calc::Config_options::NMSSMTools:
-            return SLHA_entry{"LOWEN", 6, amu, amu_comment};
-         case gm2calc::Config_options::SPheno:
-            return SLHA_entry{"SPhenoLowEnergy", 21, amu, amu_comment};
-         default:
-            break;
-         }
-
-         return SLHA_entry{"GM2CalcOutput", 0, amu, amu_comment};
-      }();
-
-      set_SLHA_value(slha_io, amu_entry);
-
-      if (options.calculate_uncertainty) {
-         const auto damu = check_finite(calculate_uncertainty(model, options),
-                                        "uncertainty of a_mu", options);
-         const SLHA_entry damu_entry{"GM2CalcOutput", 1, damu,
-                                     "uncertainty of Delta(g-2)_muon/2"};
-         set_SLHA_value(slha_io, damu_entry);
-      }
-
-      if (model.get_problems().have_warning()) {
-         slha_io.fill_block_entry("SPINFO", 1, "GM2Calc");
-         slha_io.fill_block_entry("SPINFO", 2, GM2CALC_VERSION);
-         slha_io.fill_block_entry("SPINFO", 3, model.get_problems().get_warnings());
-      }
-
+void print_error(const gm2calc::Error& error, gm2calc::GM2_slha_io& slha_io,
+                 const Config_options& options)
+{
+   switch (options.output_format) {
+   case Config_options::NMSSMTools:
+   case Config_options::SPheno:
+   case Config_options::GM2Calc:
+      fill_spinfo(slha_io, 4, error.what());
       slha_io.write_to_stream(std::cout);
+      break;
+   default:
+      ERROR(error.what());
+      break;
    }
-
-private:
-   /**
-    * Sets a entry in a given SLHA block/key.
-    *
-    * @param slha_io SLHA input/output object
-    * @param entry tuple defining the SLHA (block name, key, value, comment)
-    */
-   void set_SLHA_value(gm2calc::GM2_slha_io& slha_io, const SLHA_entry& entry)
-   {
-      slha_io.fill_block_entry(std::get<0>(entry), std::get<1>(entry),
-                               std::get<2>(entry), std::get<3>(entry));
-   }
-};
-
-/**
- * Class which handles input/output for the MSSM.
- */
-class MSSMNoFV_setup
-{
-public:
-   MSSMNoFV_setup(const gm2calc::Config_options& options_,
-                  const MSSMNoFV_reader& reader_,
-                  const MSSMNoFV_writer& writer_)
-      : options(options_), reader(reader_), writer(writer_)
-   {
-   }
-
-   /// read from SLHA and write to output
-   int run(gm2calc::GM2_slha_io& slha_io)
-   {
-      if (!reader) {
-         throw gm2calc::ESetupError("No reader set");
-      }
-      if (!writer) {
-         throw gm2calc::ESetupError("No writer set");
-      }
-
-      gm2calc::MSSMNoFV_onshell model;
-      model.do_force_output(options.force_output);
-      model.set_verbose_output(options.verbose_output);
-
-      reader(model, slha_io);
-
-      if (options.verbose_output) {
-         VERBOSE(model);
-      }
-
-      if (model.get_problems().have_problem() ||
-          model.get_problems().have_warning()) {
-         std::cerr << model.get_problems() << '\n';
-      }
-
-      writer(model, options, slha_io);
-
-      return model.get_problems().have_problem() ? EXIT_FAILURE : EXIT_SUCCESS;
-   }
-
-private:
-   gm2calc::Config_options options;
-   MSSMNoFV_reader reader{nullptr};
-   MSSMNoFV_writer writer{nullptr};
-};
-
-/**
- * Class which handles input/output for the MSSM.
- */
-class THDM_setup
-{
-public:
-   THDM_setup(const gm2calc::Config_options& options_,
-              const THDM_reader& reader_,
-              const THDM_writer& writer_)
-      : options(options_), reader(reader_), writer(writer_)
-   {
-   }
-
-   /// read from SLHA and write to output
-   int run(gm2calc::GM2_slha_io& slha_io)
-   {
-      if (!writer) {
-         throw gm2calc::ESetupError("No writer set");
-      }
-
-      gm2calc::THDM model = reader(slha_io, options);
-
-      if (options.verbose_output) {
-         VERBOSE(model);
-      }
-
-      writer(model, options, slha_io);
-
-      return EXIT_SUCCESS;
-   }
-
-private:
-   gm2calc::Config_options options;
-   THDM_reader reader;
-   THDM_writer writer;
-};
-
-/**
- * Returns properly configured (but not initialized) MSSMNoFV_setup object.
- *
- * @param input_type type of input (SLHA/GM2Calc)
- * @param options configuration options
- *
- * @return MSSMNoFV_setup object
- */
-MSSMNoFV_setup make_mssmnofv_setup(
-   Gm2_cmd_line_options::E_input_type input_type,
-   const gm2calc::Config_options& options)
-{
-   const auto reader = [&] () -> MSSMNoFV_reader {
-      switch (input_type) {
-      case Gm2_cmd_line_options::SLHA:
-         return SLHA_reader();
-      case Gm2_cmd_line_options::GM2Calc:
-         return GM2Calc_reader();
-      case Gm2_cmd_line_options::THDM:
-         break;
-      }
-      throw gm2calc::ESetupError("Unknown input type");
-   }();
-
-   const auto writer = [&] () -> MSSMNoFV_writer {
-      switch (options.output_format) {
-      case gm2calc::Config_options::Minimal:
-         return Minimal_writer<gm2calc::MSSMNoFV_onshell>();
-      case gm2calc::Config_options::Detailed:
-         return Detailed_writer<gm2calc::MSSMNoFV_onshell>();
-      default:
-         break;
-      }
-      return SLHA_writer<gm2calc::MSSMNoFV_onshell>();
-   }();
-
-   return MSSMNoFV_setup(options, reader, writer);
-}
-
-/**
- * Returns properly configured (but not initialized) THDM_setup object.
- *
- * @param options configuration options
- *
- * @return THDM_setup object
- */
-THDM_setup make_thdm_setup(const gm2calc::Config_options& options)
-{
-   const auto writer = [&] () -> THDM_writer {
-      switch (options.output_format) {
-      case gm2calc::Config_options::Minimal:
-         return Minimal_writer<gm2calc::THDM>();
-      case gm2calc::Config_options::Detailed:
-         return Detailed_writer<gm2calc::THDM>();
-      default:
-         break;
-      }
-      return SLHA_writer<gm2calc::THDM>();
-   }();
-
-   return THDM_setup(options, THDM_reader(), writer);
 }
 
 } // anonymous namespace
 
 int main(int argc, const char* argv[])
 {
-   Gm2_cmd_line_options options(get_cmd_line_options(argc, argv));
-
-   if (options.input_source.empty()) {
-      ERROR(std::string("No input source given!\n") +
-            "Examples: \n" +
-            "   " + argv[0] + " --slha-input-file=<file>     # MSSM SLHA input\n"
-            "   " + argv[0] + " --gm2calc-input-file=<file>  # MSSM GM2Calc input\n"
-            "   " + argv[0] + " --thdm-input-file=<file>     # THDM input");
-      return EXIT_FAILURE;
-   }
+   const Cmd_line_options cmd_line_options = get_cmd_line_options(argc, argv);
+   const Input_type input_type = cmd_line_options.input_type;
 
    gm2calc::GM2_slha_io slha_io;
-   gm2calc::Config_options config_options;
-   int exit_code = EXIT_SUCCESS;
+   Config_options options;
+   options.output_format = default_output_format(input_type);
 
    try {
-      set_to_default(config_options, options);
-      slha_io.read_from_source(options.input_source);
-      slha_io.fill(config_options);
+      slha_io.read_from_source(cmd_line_options.input_source);
+      slha_io.fill(options);
 
-      switch (options.input_type) {
-      case Gm2_cmd_line_options::SLHA:
-      case Gm2_cmd_line_options::GM2Calc: {
-         auto setup = make_mssmnofv_setup(options.input_type, config_options);
-         exit_code = setup.run(slha_io);
-         }
-         break;
-      case Gm2_cmd_line_options::THDM: {
-         auto setup = make_thdm_setup(config_options);
-         exit_code = setup.run(slha_io);
-         }
-         break;
+      switch (input_type) {
+      case Input_type::SLHA:
+      case Input_type::GM2Calc:
+         return write_output(read_mssmnofv(slha_io, input_type, options), options, slha_io);
+      case Input_type::THDM:
+         return write_output(read_thdm(slha_io, options), options, slha_io);
       }
    } catch (const gm2calc::Error& error) {
-      print_error(error, slha_io, config_options);
-      exit_code = EXIT_FAILURE;
+      print_error(error, slha_io, options);
    }
 
-   return exit_code;
+   return EXIT_FAILURE;
 }
