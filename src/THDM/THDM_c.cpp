@@ -20,9 +20,11 @@
 #include "gm2calc/THDM.hpp"
 #include "gm2calc/gm2_error.hpp"
 #include "gm2calc/SM.h"
+#include "gm2_error_c.hpp"
 #include "gm2_log.hpp"
 
 #include <complex>
+#include <exception>
 
 namespace gm2calc {
 namespace {
@@ -200,7 +202,10 @@ gm2calc_error gm2calc_thdm_new_with_gauge_basis(
    gm2calc_THDM** model, const gm2calc_THDM_gauge_basis* basis,
    const ::gm2calc_SM* sm, const gm2calc_THDM_config* config)
 {
+   gm2calc::clear_c_error_message();
+
    if (model == nullptr) {
+      gm2calc::set_c_error_message("model pointer is null");
       return gm2calc_InvalidInput;
    }
 
@@ -212,15 +217,22 @@ gm2calc_error gm2calc_thdm_new_with_gauge_basis(
       const auto s(gm2calc::convert_to_SM(sm));
       *model = reinterpret_cast<gm2calc_THDM*>(new gm2calc::THDM(b, s, c));
       error = gm2calc_NoError;
-   } catch (const gm2calc::EInvalidInput&) {
+   } catch (const gm2calc::EInvalidInput& e) {
       *model = nullptr;
       error = gm2calc_InvalidInput;
-   } catch (const gm2calc::EPhysicalProblem&) {
+      gm2calc::set_c_error_message(e.what());
+   } catch (const gm2calc::EPhysicalProblem& e) {
       *model = nullptr;
       error = gm2calc_PhysicalProblem;
+      gm2calc::set_c_error_message(e.what());
+   } catch (const std::exception& e) {
+      *model = nullptr;
+      error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message(e.what());
    } catch (...) {
       *model = nullptr;
       error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message("unknown error");
    }
 
    return error;
@@ -242,7 +254,10 @@ gm2calc_error gm2calc_thdm_new_with_mass_basis(
    gm2calc_THDM** model, const gm2calc_THDM_mass_basis* basis,
    const ::gm2calc_SM* sm, const gm2calc_THDM_config* config)
 {
+   gm2calc::clear_c_error_message();
+
    if (model == nullptr) {
+      gm2calc::set_c_error_message("model pointer is null");
       return gm2calc_InvalidInput;
    }
 
@@ -254,15 +269,22 @@ gm2calc_error gm2calc_thdm_new_with_mass_basis(
       const auto s(gm2calc::convert_to_SM(sm));
       *model = reinterpret_cast<gm2calc_THDM*>(new gm2calc::THDM(b, s, c));
       error = gm2calc_NoError;
-   } catch (const gm2calc::EInvalidInput&) {
+   } catch (const gm2calc::EInvalidInput& e) {
       *model = nullptr;
       error = gm2calc_InvalidInput;
-   } catch (const gm2calc::EPhysicalProblem&) {
+      gm2calc::set_c_error_message(e.what());
+   } catch (const gm2calc::EPhysicalProblem& e) {
       *model = nullptr;
       error = gm2calc_PhysicalProblem;
+      gm2calc::set_c_error_message(e.what());
+   } catch (const std::exception& e) {
+      *model = nullptr;
+      error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message(e.what());
    } catch (...) {
       *model = nullptr;
       error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message("unknown error");
    }
 
    return error;

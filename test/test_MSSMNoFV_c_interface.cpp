@@ -515,3 +515,31 @@ TEST_CASE("problems_and_warnings")
 
    print_mssmnofv(model);
 }
+
+
+TEST_CASE("error_message")
+{
+   MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+   Cleanup_on_destruction cleanup(model);
+
+   setup_gm2calc_scheme(model);
+
+   // valid input: message is empty
+   CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_NoError);
+   CHECK(std::string(gm2calc_error_message()).empty());
+
+   // invalid input parameters
+   gm2calc_mssmnofv_set_scale(model, 0);
+   CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) == "renormalization scale Q must be positive");
+   gm2calc_mssmnofv_set_scale(model, 454.7);
+
+   gm2calc_mssmnofv_set_TB(model, 1);
+   CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) == "lightest tree-level CP-even Higgs boson mass is zero (tan(beta) = 1)");
+   gm2calc_mssmnofv_set_TB(model, 10);
+
+   // valid input: message is cleared again
+   CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_NoError);
+   CHECK(std::string(gm2calc_error_message()).empty());
+}

@@ -17,6 +17,7 @@
 #include "gm2calc/THDM.hpp"
 
 #include <cstring>
+#include <string>
 #include <utility>
 
 
@@ -344,4 +345,68 @@ TEST_CASE("error_str")
    CHECK(std::strcmp(gm2calc_error_str(gm2calc_InvalidInput), "Input parameter set to invalid value") == 0);
    CHECK(std::strcmp(gm2calc_error_str(gm2calc_PhysicalProblem), "Physical problem has occurred during calculation") == 0);
    CHECK(std::strcmp(gm2calc_error_str(gm2calc_UnknownError), "Unknown error") == 0);
+}
+
+
+TEST_CASE("error_message")
+{
+   gm2calc_SM csm;
+   gm2calc_sm_set_to_default(&csm);
+
+   gm2calc_THDM_config cconfig;
+   gm2calc_thdm_config_set_to_default(&cconfig);
+
+   gm2calc_THDM_mass_basis mbasis;
+   std::memset(&mbasis, 0, sizeof(mbasis));
+   mbasis.yukawa_type = gm2calc_THDM_type_2;
+   mbasis.mh = 125;
+   mbasis.mH = 400;
+   mbasis.mA = 420;
+   mbasis.mHp = 440;
+   mbasis.sin_beta_minus_alpha = 0.999;
+   mbasis.tan_beta = 3;
+   mbasis.m122 = 40000;
+
+   gm2calc_THDM_gauge_basis gbasis;
+   std::memset(&gbasis, 0, sizeof(gbasis));
+   gbasis.yukawa_type = gm2calc_THDM_type_2;
+   gbasis.lambda[0] = 0.26;
+   gbasis.lambda[1] = 0.26;
+   gbasis.lambda[2] = 0.5;
+   gbasis.tan_beta = 3;
+   gbasis.m122 = 40000;
+
+   gm2calc_THDM* mc = nullptr;
+
+   // null model pointer
+   CHECK(gm2calc_thdm_new_with_mass_basis(nullptr, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) == "model pointer is null");
+
+   // valid input: message is cleared
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(std::string(gm2calc_error_message()).empty());
+   gm2calc_thdm_free(mc);
+
+   // invalid input parameters
+   mbasis.tan_beta = -1;
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) == "tan(beta) must be greater than zero.");
+   mbasis.tan_beta = 3;
+
+   // invalid SM input parameters
+   csm.mz = 0;
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) == "MZ must be greater than zero.");
+   gm2calc_sm_set_to_default(&csm);
+
+   // tachyons
+   gbasis.m122 = -40000;
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_PhysicalProblem);
+   CHECK(std::string(gm2calc_error_message()).find("tachyon") != std::string::npos);
+   gbasis.m122 = 40000;
+
+   // valid input: message is cleared again
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(std::string(gm2calc_error_message()).empty());
+   gm2calc_thdm_free(mc);
 }

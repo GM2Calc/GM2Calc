@@ -22,6 +22,30 @@
  */
 
 #include "gm2calc/gm2_error.h"
+#include "gm2_error_c.hpp"
+
+#include <string>
+
+namespace gm2calc {
+
+namespace {
+
+/// message of the last error of a C interface function (per thread)
+thread_local std::string c_error_message;
+
+} // anonymous namespace
+
+void set_c_error_message(const std::string& msg)
+{
+   c_error_message = msg;
+}
+
+void clear_c_error_message()
+{
+   c_error_message.clear();
+}
+
+} // namespace gm2calc
 
 extern "C"
 {
@@ -45,6 +69,11 @@ const char* gm2calc_error_str(gm2calc_error error)
    }
 
    return error_str;
+}
+
+const char* gm2calc_error_message(void)
+{
+   return gm2calc::c_error_message.c_str();
 }
 
 } /* extern "C" */

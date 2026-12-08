@@ -20,9 +20,11 @@
 #include "gm2calc/MSSMNoFV_onshell.hpp"
 #include "gm2calc/gm2_error.hpp"
 
+#include "gm2_error_c.hpp"
 #include "gm2_log.hpp"
 
 #include <complex>
+#include <exception>
 #include <string>
 #include <iostream>
 
@@ -564,14 +566,22 @@ gm2calc_error gm2calc_mssmnofv_convert_to_onshell(MSSMNoFV_onshell* model)
 {
    gm2calc_error error = gm2calc_NoError;
 
+   gm2calc::clear_c_error_message();
+
    try {
       reinterpret_cast<gm2calc::MSSMNoFV_onshell*>(model)->convert_to_onshell();
-   } catch (const gm2calc::EInvalidInput&) {
+   } catch (const gm2calc::EInvalidInput& e) {
       error = gm2calc_InvalidInput;
-   } catch (const gm2calc::EPhysicalProblem&) {
+      gm2calc::set_c_error_message(e.what());
+   } catch (const gm2calc::EPhysicalProblem& e) {
       error = gm2calc_PhysicalProblem;
+      gm2calc::set_c_error_message(e.what());
+   } catch (const std::exception& e) {
+      error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message(e.what());
    } catch (...) {
       error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message("unknown error");
    }
 
    return error;
@@ -592,14 +602,22 @@ gm2calc_error gm2calc_mssmnofv_convert_to_onshell_params(
 {
    gm2calc_error error = gm2calc_NoError;
 
+   gm2calc::clear_c_error_message();
+
    try {
       reinterpret_cast<gm2calc::MSSMNoFV_onshell*>(model)->convert_to_onshell(precision, max_iterations);
-   } catch (const gm2calc::EInvalidInput&) {
+   } catch (const gm2calc::EInvalidInput& e) {
       error = gm2calc_InvalidInput;
-   } catch (const gm2calc::EPhysicalProblem&) {
+      gm2calc::set_c_error_message(e.what());
+   } catch (const gm2calc::EPhysicalProblem& e) {
       error = gm2calc_PhysicalProblem;
+      gm2calc::set_c_error_message(e.what());
+   } catch (const std::exception& e) {
+      error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message(e.what());
    } catch (...) {
       error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message("unknown error");
    }
 
    return error;
@@ -616,14 +634,22 @@ gm2calc_error gm2calc_mssmnofv_calculate_masses(MSSMNoFV_onshell* model)
 {
    gm2calc_error error = gm2calc_NoError;
 
+   gm2calc::clear_c_error_message();
+
    try {
       reinterpret_cast<gm2calc::MSSMNoFV_onshell*>(model)->calculate_masses();
-   } catch (const gm2calc::EInvalidInput&) {
+   } catch (const gm2calc::EInvalidInput& e) {
       error = gm2calc_InvalidInput;
-   } catch (const gm2calc::EPhysicalProblem&) {
+      gm2calc::set_c_error_message(e.what());
+   } catch (const gm2calc::EPhysicalProblem& e) {
       error = gm2calc_PhysicalProblem;
+      gm2calc::set_c_error_message(e.what());
+   } catch (const std::exception& e) {
+      error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message(e.what());
    } catch (...) {
       error = gm2calc_UnknownError;
+      gm2calc::set_c_error_message("unknown error");
    }
 
    return error;

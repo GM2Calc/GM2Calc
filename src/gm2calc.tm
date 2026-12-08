@@ -979,6 +979,32 @@ void MLPutComplex(MLINK link, double re, double im)
 
 /******************************************************************/
 
+/**
+ * Returns the message of the last error that occurred in a C
+ * interface function.  If no message is available, a generic
+ * description of the error code is returned.
+ */
+const char* error_message(gm2calc_error error)
+{
+   const char* msg = gm2calc_error_message();
+   return (msg && msg[0] != '\0') ? msg : gm2calc_error_str(error);
+}
+
+/**
+ * Returns the error message for the MSSMNoFV.  If a physical problem
+ * has occurred, the generic description of the error code is
+ * returned, because the problems are printed separately.
+ */
+const char* mssmnofv_error_message(MSSMNoFV_onshell* model, gm2calc_error error)
+{
+   if (error == gm2calc_PhysicalProblem && gm2calc_mssmnofv_have_problem(model)) {
+      return gm2calc_error_str(error);
+   }
+   return error_message(error);
+}
+
+/******************************************************************/
+
 void put_error_message(const char* function_name,
                        const char* message_tag,
                        const char* message_str)
@@ -1479,7 +1505,7 @@ void GM2CalcAmuSLHAScheme(
 
    if (error != gm2calc_NoError) {
       put_error_message("GM2CalcAmuSLHAScheme", "error",
-                        gm2calc_error_str(error));
+                        mssmnofv_error_message(model, error));
    }
 
    if (gm2calc_mssmnofv_have_problem(model)) {
@@ -1568,7 +1594,7 @@ void GM2CalcAmuGM2CalcScheme(
 
    if (error != gm2calc_NoError) {
       put_error_message("GM2CalcAmuGM2CalcScheme", "error",
-                        gm2calc_error_str(error));
+                        mssmnofv_error_message(model, error));
    }
 
    if (gm2calc_mssmnofv_have_problem(model)) {
@@ -1753,8 +1779,8 @@ void GM2CalcAmuTHDMGaugeBasis(
       MLPutRuleToReal(stdlink, damu, "Damu");
       MLEndPacket(stdlink);
    } else {
-      put_error_message("GM2CalcAmuTHDMMassBasis", "error",
-                        gm2calc_error_str(error));
+      put_error_message("GM2CalcAmuTHDMGaugeBasis", "error",
+                        error_message(error));
       create_error_output();
    }
 
@@ -1929,7 +1955,7 @@ void GM2CalcAmuTHDMMassBasis(
       MLEndPacket(stdlink);
    } else {
       put_error_message("GM2CalcAmuTHDMMassBasis", "error",
-                        gm2calc_error_str(error));
+                        error_message(error));
       create_error_output();
    }
 

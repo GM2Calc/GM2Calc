@@ -44,7 +44,7 @@ def setup():
     
     Pi = 3.141592653589793
     # Outer Matrix3cd is to convert type from CwiseNullaryOp to Matrix
-    UnitMatrix = Matrix3d(Matrix3d().Identity())
+    UnitMatrix = Matrix3d(Matrix3d.Identity())
     # __mul__ is not defined for Matrix type
     UnitMatrix.__imul__(500*500)
     

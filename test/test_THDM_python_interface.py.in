@@ -67,7 +67,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -129,7 +129,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -191,7 +191,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -253,7 +253,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -315,7 +315,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -380,7 +380,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Mass_basis()
@@ -442,7 +442,7 @@ sm.set_ml(0,0.000510998928)
 sm.set_mv(2,0.)
 sm.set_mv(1,0.)
 sm.set_mv(0,0.)
-sm.set_ckm(Eigen.Matrix3d().Identity())
+sm.set_ckm(Eigen.Matrix3d.Identity())
 
 # Setup the point information
 basis = gm2calc.thdm.Gauge_basis()

@@ -39,6 +39,13 @@ typedef enum {
 /** translate error codes into a string */
 const char* gm2calc_error_str(gm2calc_error);
 
+/**
+ * returns the message of the error that occurred in the last call of
+ * a C interface function that returns a gm2calc_error (in the current
+ * thread), or an empty string if that call was successful
+ */
+const char* gm2calc_error_message(void);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

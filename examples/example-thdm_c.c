@@ -53,7 +53,7 @@ int main()
 
       printf("amu = %g +- %g\n", amu, delta_amu);
    } else {
-      printf("Error: %s\n", gm2calc_error_str(error));
+      printf("Error: %s: %s\n", gm2calc_error_str(error), gm2calc_error_message());
    }
 
    gm2calc_thdm_free(model);

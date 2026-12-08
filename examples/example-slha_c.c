@@ -62,11 +62,11 @@ void setup(MSSMNoFV_onshell* model) {
    if (gm2calc_mssmnofv_have_warning(model)) {
       char warning[400];
       gm2calc_mssmnofv_get_warnings(model, warning, sizeof(warning));
-      printf("Warning: %s\n", warning);
+      fprintf(stderr, "Warning: %s\n", warning);
    }
 
    if (error != gm2calc_NoError) {
-      printf("Error: %s\n", gm2calc_error_str(error));
+      fprintf(stderr, "Error: %s: %s\n", gm2calc_error_str(error), gm2calc_error_message());
       abort();
    }
 }
