@@ -206,9 +206,7 @@ void MSSMNoFV_onshell::convert_to_onshell(
    convert_yukawa_couplings(); // first guess of resummed yukawas
    convert_ml2();
    convert_yukawa_couplings();
-   calculate_MSm(); // calculate MSm with new value of ml2(1,1) and ym
-   convert_me2(precision, max_iterations);
-   convert_yukawa_couplings();
+   convert_me2_and_yukawa_couplings(precision, max_iterations);
 
    // final mass spectrum
    get_problems().clear_problems();
@@ -613,6 +611,50 @@ void MSSMNoFV_onshell::convert_ml2()
 
    if (verbose_output) {
       VERBOSE("   New msl(2,2) = " << ml211 << ", new MSvmL = " << get_MSvmL());
+   }
+}
+
+/**
+ * Determines the soft-breaking right-handed smuon mass parameter
+ * me2(1,1) and the muon Yukawa coupling consistently.
+ *
+ * The muon Yukawa coupling depends on me2(1,1) via
+ * \f$\Delta_\mu\f$, and the smuon masses depend on the muon Yukawa
+ * coupling via the smuon mixing.  For this reason both are determined
+ * alternately until the muon Yukawa coupling does not change anymore.
+ *
+ * @param precision_goal precision goal of iteration
+ * @param max_iterations maximum number of iterations
+ */
+void MSSMNoFV_onshell::convert_me2_and_yukawa_couplings(
+   double precision_goal,
+   unsigned max_iterations)
+{
+   bool converged = false;
+
+   for (unsigned it = 0; it < max_iterations && !converged; ++it) {
+      calculate_MSm(); // with current values of ml2(1,1) and ym
+      convert_me2(precision_goal, max_iterations);
+      const double ym_old = get_Ye(1,1);
+      convert_yukawa_couplings();
+      converged = is_equal_rel(get_Ye(1,1), ym_old, precision_goal);
+   }
+
+   if (!converged) {
+      calculate_MSm();
+      Eigen::Array<double,2,1> MSm_pole(get_physical().MSm);
+      std::sort(MSm_pole.data(), MSm_pole.data() + MSm_pole.size());
+      const int right_index = detail::find_right_like_smuon(get_ZM());
+      const double precision = std::abs(get_MSm(right_index) - MSm_pole(right_index));
+
+      if (verbose_output) {
+         VERBOSE("   DR-bar to on-shell conversion for mse and ym did not"
+                 " converge (reached absolute accuracy: " << precision <<
+                 " GeV, accuracy goal: " << precision_goal <<
+                 ", max. iterations: " << max_iterations << ")");
+      }
+
+      get_problems().flag_no_convergence_me2(precision, max_iterations);
    }
 }
 

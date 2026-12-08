@@ -328,6 +328,38 @@ TEST_CASE("conversion_to_onshell_me2_root_finder")
 }
 
 
+// For this parameter point the muon Yukawa coupling depends strongly
+// on me2(1,1) via Delta_mu, and the smuon masses depend strongly on the
+// muon Yukawa coupling via the large smuon mixing (mu*tan(beta) = 80
+// TeV).  Both must be determined consistently, such that the
+// right-like smuon has its pole mass after the conversion.
+TEST_CASE("conversion_to_onshell_me2_and_muon_yukawa_coupling")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.set_Mu(2000);
+   model.get_physical().MCha(1) = 2000;
+   model.get_physical().MSm(0) = 520;
+   model.get_physical().MSm(1) = 600;
+
+   const std::string log = convert_to_onshell_with_log(model, eps);
+
+   INFO(log);
+
+   CHECK(!model.get_problems().have_warning());
+   CHECK(!model.get_problems().have_problem());
+
+   model.calculate_DRbar_masses();
+
+   const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
+
+   CHECK(right_index == 1);
+   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, eps);
+   CHECK_CLOSE(model.get_MSvmL(), model.get_physical().MSvmL, eps);
+}
+
+
 TEST_CASE("calculate_masses")
 {
    const double eps = 1e-15;

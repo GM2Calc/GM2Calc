@@ -166,6 +166,7 @@ private:
    void convert_BMu();
    void convert_ml2();
    void convert_me2(double, unsigned);
+   void convert_me2_and_yukawa_couplings(double, unsigned);
    double convert_me2_fpi(double, unsigned);
    double convert_me2_fpi_modify(double, unsigned);
    double convert_me2_root(double, unsigned);
