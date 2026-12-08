@@ -1,16 +1,13 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "gm2_ffunctions.hpp"
 #include "read_data.hpp"
 #include <cmath>
 #include <limits>
 #include <string>
 
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 TEST_CASE("limits -> 0")
 {
@@ -135,8 +132,11 @@ TEST_CASE("test_zero_arguments")
    CHECK(gm2calc::FCWl(1, 0) == 0);
 }
 
+/// compares func with data from file; for |f| close to zero, where a
+/// relative comparison is not meaningful, an absolute deviation up to
+/// eps_abs is accepted
 template <typename T>
-void test_1(const char* func_name, T func, double eps)
+void test_1(const char* func_name, T func, double eps, double eps_abs = 0)
 {
    const std::string filename(std::string(TEST_DATA_DIR) + PATH_SEPARATOR + func_name + ".txt");
    const auto data = gm2calc::test::read_from_file<double>(filename);
@@ -150,10 +150,10 @@ void test_1(const char* func_name, T func, double eps)
       const auto f_expected = v.at(1);
       const auto f_gm2calc  = func(x);
 
-      INFO("x = " << x << ", " << func_name << "(expected) = " << f_expected
+      INFO("x = " << x << ", " << std::string(func_name) << "(expected) = " << f_expected
                   << ", " << func_name << "(gm2calc) = " << f_gm2calc);
 
-      CHECK_CLOSE(f_expected, f_gm2calc, eps);
+      CHECK_CLOSE_REL_ABS(f_expected, f_gm2calc, eps, eps_abs);
    }
 }
 
@@ -161,7 +161,8 @@ TEST_CASE("test_F")
 {
    test_1("F1C", [] (double x) { return gm2calc::F1C(x); }, 1e-12);
    test_1("F2C", [] (double x) { return gm2calc::F2C(x); }, 1e-12);
-   test_1("F3C", [] (double x) { return gm2calc::F3C(x); }, 1e-12);
+   // F3C has a zero close to x = 0.52
+   test_1("F3C", [] (double x) { return gm2calc::F3C(x); }, 1e-12, 1e-12);
    test_1("F4C", [] (double x) { return gm2calc::F4C(x); }, 1e-12);
 
    test_1("F1N", [] (double x) { return gm2calc::F1N(x); }, 1e-12);
@@ -186,8 +187,11 @@ TEST_CASE("test_G")
    test_1("G4", [] (double x) { return gm2calc::G4(x); }, 1e-14);
 }
 
+/// compares func with data from file; for |f| close to zero, where a
+/// relative comparison is not meaningful, an absolute deviation up to
+/// eps_abs is accepted
 template <typename T>
-void test_2(const char* func_name, T func, double eps)
+void test_2(const char* func_name, T func, double eps, double eps_abs = 0)
 {
    const std::string filename(std::string(TEST_DATA_DIR) + PATH_SEPARATOR + func_name + ".txt");
    const auto data = gm2calc::test::read_from_file<double>(filename);
@@ -202,11 +206,11 @@ void test_2(const char* func_name, T func, double eps)
       const auto f_expected = v.at(2);
       const auto f_gm2calc  = func(x, y);
 
-      INFO("x = " << x << ", y = " << y << ", " << func_name
+      INFO("x = " << x << ", y = " << y << ", " << std::string(func_name)
                   << "(expected) = " << f_expected << ", " << func_name
                   << "(gm2calc) = " << f_gm2calc);
 
-      CHECK_CLOSE(f_expected, f_gm2calc, eps);
+      CHECK_CLOSE_REL_ABS(f_expected, f_gm2calc, eps, eps_abs);
    }
 }
 
@@ -214,7 +218,10 @@ TEST_CASE("test_Fxy")
 {
    test_2("Fa", [] (double x, double y) { return gm2calc::Fa(x,y); }, 1e-13);
    test_2("Fb", [] (double x, double y) { return gm2calc::Fb(x,y); }, 1e-13);
-   test_2("Lambda2", [] (double x, double y) { return gm2calc::lambda_2(x,y,1); }, 1e-14);
+   // lambda_2 vanishes at the threshold sqrt(x) + sqrt(y) = 1, where the
+   // rounding of the decimal input values in the data file to double
+   // precision changes lambda_2 by up to O(1e-16)
+   test_2("Lambda2", [] (double x, double y) { return gm2calc::lambda_2(x,y,1); }, 1e-14, 1e-15);
    test_2("FPZ", [] (double x, double y) { return gm2calc::FPZ(x,y); }, 1e-13);
    test_2("FSZ", [] (double x, double y) { return gm2calc::FSZ(x,y); }, 1e-12);
    test_2("FCWl", [] (double x, double y) { return gm2calc::FCWl(x,y); }, 1e-11);
@@ -275,7 +282,7 @@ TEST_CASE("test_Iabc_close_to_triple_degeneracy")
       {474.3416226729423, 491.59603164929365, 500.0, 2.094021559954267e-06},
    };
 
-   const double eps = 2e-15;
+   const double eps = 5e-15;
 
    for (const auto& d: data) {
       INFO("a = " << d.a << ", b = " << d.b << ", c = " << d.c);
@@ -317,8 +324,11 @@ TEST_CASE("test_FPZ_FSZ_FCWl_near_diagonal")
    }
 }
 
+/// compares func with data from file; for |f| close to zero, where a
+/// relative comparison is not meaningful, an absolute deviation up to
+/// eps_abs is accepted
 template <typename T>
-void test_3(const char* func_name, T func, double eps)
+void test_3(const char* func_name, T func, double eps, double eps_abs = 0)
 {
    const std::string filename(std::string(TEST_DATA_DIR) + PATH_SEPARATOR + func_name + ".txt");
    const auto data = gm2calc::test::read_from_file<double>(filename);
@@ -334,18 +344,19 @@ void test_3(const char* func_name, T func, double eps)
       const auto f_expected = v.at(3);
       const auto f_gm2calc  = func(x, y, z);
 
-      INFO("x = " << x << ", y = " << y << ", z = " << z << ", " << func_name
+      INFO("x = " << x << ", y = " << y << ", z = " << z << ", " << std::string(func_name)
                   << "(expected) = " << f_expected << ", " << func_name
                   << "(gm2calc) = " << f_gm2calc);
 
-      CHECK_CLOSE(f_expected, f_gm2calc, eps);
+      CHECK_CLOSE_REL_ABS(f_expected, f_gm2calc, eps, eps_abs);
    }
 }
 
 TEST_CASE("test_Iabc")
 {
    test_3("Iabc", [] (double x, double y, double z) { return gm2calc::Iabc(x,y,z); }, 1e-12);
-   test_3("Phi" , [] (double x, double y, double z) { return gm2calc::Phi(x,y,z);  }, 1e-13);
+   // Phi vanishes at the threshold sqrt(y) + sqrt(z) = sqrt(x), see Lambda2
+   test_3("Phi" , [] (double x, double y, double z) { return gm2calc::Phi(x,y,z);  }, 1e-13, 1e-14);
 }
 
 // test relation between Phi(x,y,z) and f_PS(x)

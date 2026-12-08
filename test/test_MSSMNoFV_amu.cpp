@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/MSSMNoFV_onshell.hpp"
@@ -9,13 +10,8 @@
 #include <cmath>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <Eigen/Core>
-
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 namespace {
@@ -257,5 +253,92 @@ TEST_CASE("continuity_at_degenerate_parameters")
       check_continuity(fn + ": M2 = mu, heavy sleptons", p_heavy, &P::M2, {&P::mu}, f);
       check_continuity(fn + ": MSQ = MG", p0, &P::MSQ, {&P::MG}, f);
       check_continuity(fn + ": MSQ = mu", p_mu, &P::MSQ, {&P::mu}, f);
+   }
+}
+
+
+// Only the products M_i*mu*conj(BMu), A_f*conj(M_i) and A_f*mu of the
+// complex MSSM parameters are physical.  Therefore, a_mu must be
+// invariant under a simultaneous sign change of mu, M1, M2, M3 and all
+// trilinear couplings A_f (with BMu, i.e. MA, unchanged).  This tests
+// the sign conventions of all contributions, in particular of the
+// (complex) neutralino mixing matrix and the tan(beta) resummation.
+TEST_CASE("sign_symmetry")
+{
+   struct Point {
+      double M1, M2, mu, MG, ML, ME, MSQ, MA, TB;
+      double Amu, Atau, At, Ab;
+   };
+
+   const Point points[] = {
+      { 150,  300,  350, 2000,  500,  500, 2000, 1500, 10,    0,    0,    0,    0},
+      { 150,  300,  350, 2000,  500,  500, 2000, 1500, 10,  800, -500, 1500, -700},
+      {-200,  300,  400, 1500,  400,  600, 1800, 1000, 50,  300,  200, -900,  400},
+      { 600, -500,  400, 2500,  300,  200, 3000,  800, 40, -100,  700, 2000, 1000},
+      { 300,  301, -302, 1000,  303,  304, 1500,  700, 20,  500, -500,  500, -500},
+   };
+
+   const auto make_model = [] (const Point& pt, double s) {
+      Parameters p;
+      p.M1 = s*pt.M1; p.M2 = s*pt.M2; p.mu = s*pt.mu; p.MG = s*pt.MG;
+      p.ML = pt.ML; p.ME = pt.ME; p.MSQ = pt.MSQ; p.MA = pt.MA; p.TB = pt.TB;
+      p.At = s*pt.At;
+      auto model = setup(p);
+      model.set_Ae(1, 1, s*pt.Amu);
+      model.set_Ae(2, 2, s*pt.Atau);
+      model.set_Ad(2, 2, s*pt.Ab);
+      model.calculate_masses();
+      return model;
+   };
+
+   using Fn = double (*)(const gm2calc::MSSMNoFV_onshell&);
+
+   const std::pair<const char*, Fn> functions[] = {
+      {"calculate_amu_1loop", gm2calc::calculate_amu_1loop},
+      {"calculate_amu_1loop_non_tan_beta_resummed", gm2calc::calculate_amu_1loop_non_tan_beta_resummed},
+      {"amu1LChi0", gm2calc::amu1LChi0},
+      {"amu1LChipm", gm2calc::amu1LChipm},
+      {"amu1Lapprox", gm2calc::amu1Lapprox},
+      {"amu1Lapprox_non_tan_beta_resummed", gm2calc::amu1Lapprox_non_tan_beta_resummed},
+      {"calculate_amu_2loop", gm2calc::calculate_amu_2loop},
+      {"calculate_amu_2loop_non_tan_beta_resummed", gm2calc::calculate_amu_2loop_non_tan_beta_resummed},
+      {"amu2LFSfapprox", gm2calc::amu2LFSfapprox},
+      {"amu2LFSfapprox_non_tan_beta_resummed", gm2calc::amu2LFSfapprox_non_tan_beta_resummed},
+      {"amu2LChipmPhotonic", gm2calc::amu2LChipmPhotonic},
+      {"amu2LChi0Photonic", gm2calc::amu2LChi0Photonic},
+      {"amu2LaSferm", gm2calc::amu2LaSferm},
+      {"amu2LaCha", gm2calc::amu2LaCha},
+      {"delta_mu_correction", gm2calc::delta_mu_correction},
+      {"delta_tau_correction", gm2calc::delta_tau_correction},
+      {"delta_bottom_correction", gm2calc::delta_bottom_correction},
+      {"tan_beta_cor", gm2calc::tan_beta_cor},
+   };
+
+   const double eps = 1e-12;
+
+   for (const auto& pt: points) {
+      const auto model_p = make_model(pt, +1);
+      const auto model_m = make_model(pt, -1);
+
+      for (const auto& [name, fn]: functions) {
+         const double vp = fn(model_p);
+         const double vm = fn(model_m);
+         INFO(std::string(name) << ": M1 = " << pt.M1 << ", M2 = " << pt.M2 << ", mu = " << pt.mu
+              << ", TB = " << pt.TB << ", At = " << pt.At
+              << ": " << vp << " vs. " << vm << " (rel. diff. " << (vp - vm)/vp << ")");
+         CHECK(std::isfinite(vp));
+         CHECK_CLOSE(vp, vm, eps);
+      }
+   }
+
+   // cross-check: a sign change of mu alone changes the sign of the
+   // dominant (tan(beta)-enhanced) contributions
+   {
+      auto pt = points[0];
+      const double amu = gm2calc::calculate_amu_1loop(make_model(pt, +1));
+      pt.mu = -pt.mu;
+      const double amu_flipped = gm2calc::calculate_amu_1loop(make_model(pt, +1));
+      INFO("amu(mu) = " << amu << ", amu(-mu) = " << amu_flipped);
+      CHECK(amu*amu_flipped < 0);
    }
 }

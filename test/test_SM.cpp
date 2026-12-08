@@ -1,15 +1,10 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "gm2calc/SM.hpp"
 #include <cmath>
 #include <limits>
-
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 bool is_unitary(const Eigen::Matrix<std::complex<double>,3,3>& m, double eps)

@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 
 #include "gm2calc/gm2_1loop.h"
 #include "gm2calc/gm2_2loop.h"
@@ -18,15 +19,9 @@
 #include <limits>
 #include <string>
 
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
-
 
 #define CHECK_EQUAL(a,b)                                \
    CHECK_CLOSE(a,b,std::numeric_limits<double>::epsilon())
-
 
 
 class Cleanup_on_destruction {

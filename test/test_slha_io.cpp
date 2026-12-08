@@ -1,17 +1,13 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 
 #include "gm2_config_options.hpp"
 #include "gm2_numerics.hpp"
 #include "gm2_slha_io.hpp"
 
 #include <sstream>
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 TEST_CASE("fill_valid_config")

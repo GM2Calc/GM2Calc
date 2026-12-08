@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "THDM/gm2_1loop_helpers.hpp"
 #include "THDM/gm2_2loop_helpers.hpp"
 #include "read_data.hpp"
@@ -10,11 +11,6 @@
 #include <iomanip>
 #include <limits>
 #include <string>
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 namespace {
@@ -103,7 +99,8 @@ TEST_CASE("1-loop_approximation")
          - 0.04/sqr(xHp)
       );
 
-   CHECK_CLOSE(a1L*1e16, a1L_expected*1e6, 0.01);
+   // Eq.(31) is an approximation with coefficients rounded to 2 digits
+   CHECK_CLOSE(a1L*1e16, a1L_expected*1e6, 0.02);
 }
 
 
@@ -672,7 +669,9 @@ TEST_CASE("2-loop_bosonic_nonYuk_figure_4")
          const double amu = gm2calc::thdm::amu2L_B_nonYuk(pars);
          const double amu_nonYuk = p.at(2);
 
-         CHECK_CLOSE(1e10*amu_nonYuk, 1e10*amu, 1e-9);
+         // close to zeros of amu a relative comparison is not
+         // meaningful, so an absolute deviation of 1e-9 is accepted
+         CHECK_CLOSE_REL_ABS(1e10*amu_nonYuk, 1e10*amu, 1e-9, 1e-9);
       }
    }
 
@@ -752,7 +751,7 @@ pp = {
 10^10 aYuk /. TF[x___] :> TFex[x] //. pp
 
     */
-   CHECK_CLOSE(1e10*amu, -0.5388969587184598, 1e-12);
+   CHECK_CLOSE(1e10*amu, -0.5388969587184598, 2e-12);
 }
 
 

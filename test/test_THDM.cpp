@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "gm2calc/THDM.hpp"
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
@@ -12,11 +13,6 @@
 #include <functional>
 #include <limits>
 #include <sstream>
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 namespace {
@@ -123,16 +119,15 @@ void test_tree_level_spectrum(gm2calc::thdm::Yukawa_type yukawa_type)
    CHECK_CLOSE(model.get_alpha_h(), alpha_h, eps);
    CHECK_CLOSE(model.get_eta(), pi/2 - bma, eps);
 
-   // fermions
-   CHECK_CLOSE(model.get_MFu(0), model.get_sm().get_mu(0), eps);
-   CHECK_CLOSE(model.get_MFu(1), model.get_sm().get_mu(1), eps);
-   CHECK_CLOSE(model.get_MFu(2), model.get_sm().get_mu(2), eps);
-   CHECK_CLOSE(model.get_MFd(0), model.get_sm().get_md(0), eps);
-   CHECK_CLOSE(model.get_MFd(1), model.get_sm().get_md(1), eps);
-   CHECK_CLOSE(model.get_MFd(2), model.get_sm().get_md(2), eps);
-   CHECK_CLOSE(model.get_MFe(0), model.get_sm().get_ml(0), eps);
-   CHECK_CLOSE(model.get_MFe(1), model.get_sm().get_ml(1), eps);
-   CHECK_CLOSE(model.get_MFe(2), model.get_sm().get_ml(2), eps);
+   // fermions: the singular value decomposition of the Yukawa matrices
+   // determines all masses with an absolute accuracy of the order
+   // eps*(largest mass)
+   const auto& sm = model.get_sm();
+   for (int i = 0; i < 3; ++i) {
+      CHECK_CLOSE_ABS(model.get_MFu(i), sm.get_mu(i), eps*sm.get_mu(2));
+      CHECK_CLOSE_ABS(model.get_MFd(i), sm.get_md(i), eps*sm.get_md(2));
+      CHECK_CLOSE_ABS(model.get_MFe(i), sm.get_ml(i), eps*sm.get_ml(2));
+   }
    CHECK_CLOSE(model.get_MFv(0), 0.0, eps);
    CHECK_CLOSE(model.get_MFv(1), 0.0, eps);
    CHECK_CLOSE(model.get_MFv(2), 0.0, eps);
@@ -583,7 +578,12 @@ TEST_CASE("2HDMC-mA-scan-no-running")
       const auto amu1L2HDMC = p.at(1);
       const auto amu2L2HDMC = p.at(2);
 
-      CHECK_CLOSE(amu1L*1e13, (amu1L2HDMC - amu1LSM)*1e13, 0.03);
+      // The 1-loop contributions deviate by up to 3.4% because of the
+      // different definition of the VEV in the muon Yukawa coupling
+      // (GM2Calc: v from alpha(MZ), MW and MZ; 2HDMC: v from G_F),
+      // (v_GF/v)^2 = (246.22/242.18)^2 = 1.034.  Close to the zero of
+      // amu1L (mA ~ 450 GeV) an absolute deviation of 1e-15 is accepted.
+      CHECK_CLOSE_REL_ABS(amu1L*1e13, (amu1L2HDMC - amu1LSM)*1e13, 0.035, 0.01);
 
       // For mA < 200 the Z contribution in GM2Calc becomes larger, so
       // the test must be restricted to mA > 200.

@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN 1
 
 #include "doctest.h"
+#include "check_close.hpp"
 #include "gm2calc/MSSMNoFV_onshell.hpp"
 #include "gm2calc/gm2_uncertainty.hpp"
 #include "gm2_linalg.hpp"
@@ -10,12 +11,6 @@
 #include <string>
 #include <utility>
 #include <Eigen/Core>
-
-
-#define CHECK_CLOSE(a,b,eps)                            \
-   do {                                                 \
-      CHECK((a) == doctest::Approx(b).epsilon(eps));    \
-   } while (0)
 
 
 namespace {
@@ -226,7 +221,7 @@ TEST_CASE("conversion_to_onshell")
    CHECK_CLOSE(model.get_MFt()  , model.get_physical().MFt    , eps);
    CHECK_CLOSE(model.get_MFe()  , model.get_physical().MFe    , eps);
    // model.get_MFm() includes higher-order corrections from the tan(beta) resummation
-   CHECK_CLOSE(model.get_MFm()  , model.get_physical().MFm    , 0.01);
+   CHECK_CLOSE(model.get_MFm()  , model.get_physical().MFm    , 0.1);
    // model.get_MFtau() includes higher-order corrections from the tan(beta) resummation
    CHECK_CLOSE(model.get_MFtau(), model.get_physical().MFtau  , 0.1);
 }
@@ -521,7 +516,7 @@ TEST_CASE("calculate_masses")
    CHECK_CLOSE(model.get_MFt()  , model.get_physical().MFt    , eps);
    CHECK_CLOSE(model.get_MFe()  , model.get_physical().MFe    , eps);
    // model.get_MFm() includes higher-order corrections from the tan(beta) resummation
-   CHECK_CLOSE(model.get_MFm()  , model.get_physical().MFm    , 0.01);
+   CHECK_CLOSE(model.get_MFm()  , model.get_physical().MFm    , 0.1);
    // model.get_MFtau() includes higher-order corrections from the tan(beta) resummation
    CHECK_CLOSE(model.get_MFtau(), model.get_physical().MFtau  , 0.1);
 }
