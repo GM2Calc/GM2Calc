@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_uncertainty_helpers.hpp
+ * @brief Declarations of the functions to calculate the theory
+ * uncertainty of a_mu from given 1-loop and 2-loop contributions.
+ */
+
 #ifndef GM2_UNCERTAINTY_HELPERS_HPP
 #define GM2_UNCERTAINTY_HELPERS_HPP
 

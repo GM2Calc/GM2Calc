@@ -16,6 +16,13 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2calc.cpp
+ * @brief Command line program gm2calc.x, which reads the input from an
+ * SLHA-like file, calculates a_mu and its uncertainty and writes the
+ * result.
+ */
+
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/gm2_error.hpp"
@@ -813,12 +820,11 @@ MSSMNoFV_setup make_mssmnofv_setup(
 }
 
 /**
- * Returns properly configured (but not initialized) MSSMNoFV_setup object.
+ * Returns properly configured (but not initialized) THDM_setup object.
  *
- * @param input_type type of input (SLHA/GM2Calc)
  * @param options configuration options
  *
- * @return MSSMNoFV_setup object
+ * @return THDM_setup object
  */
 THDM_setup make_thdm_setup(const gm2calc::Config_options& options)
 {

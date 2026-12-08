@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM_parameters.hpp
+ * @brief Lagrangian parameters of the 2HDM.
+ */
+
 #ifndef THDM_PARAMETERS_H
 #define THDM_PARAMETERS_H
 

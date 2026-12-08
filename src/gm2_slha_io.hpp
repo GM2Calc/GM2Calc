@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_slha_io.hpp
+ * @brief Class to read the input parameters from and write the results
+ * to SLHA-like files.
+ */
+
 #ifndef GM2_SLHA_IO_HPP
 #define GM2_SLHA_IO_HPP
 

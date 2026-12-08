@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM_problems.hpp
+ * @brief Problems and warnings that occur during the calculation of the
+ * 2HDM spectrum.
+ */
+
 #ifndef GM2_THDM_PROBLEMS_HPP
 #define GM2_THDM_PROBLEMS_HPP
 

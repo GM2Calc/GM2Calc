@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_dilog.hpp
+ * @brief Declarations of the real and complex dilogarithm and of the
+ * Clausen function Cl_2.
+ */
+
 #ifndef GM2_DILOG_HPP
 #define GM2_DILOG_HPP
 

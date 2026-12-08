@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_numerics.hpp
+ * @brief Numerical helper functions (powers, signs, comparison of
+ * floating-point numbers).
+ */
+
 #ifndef GM2_NUMERICS_HPP
 #define GM2_NUMERICS_HPP
 

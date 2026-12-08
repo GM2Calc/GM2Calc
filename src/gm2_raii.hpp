@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_raii.hpp
+ * @brief RAII helper class that saves the value of a variable and
+ * restores it on destruction.
+ */
+
 #ifndef GM2_RAII_HPP
 #define GM2_RAII_HPP
 

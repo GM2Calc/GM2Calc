@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_soft_parameters.hpp
+ * @brief Soft-breaking parameters of the MSSMNoFV.
+ */
+
 #ifndef GM2_MSSMNoFV_ONSHELL_SOFT_PARAMETERS_HPP
 #define GM2_MSSMNoFV_ONSHELL_SOFT_PARAMETERS_HPP
 

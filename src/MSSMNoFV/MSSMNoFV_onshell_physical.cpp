@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_physical.cpp
+ * @brief Implementation of the struct with the MSSMNoFV pole masses and
+ * mixing matrices.
+ */
+
 #include "gm2calc/MSSMNoFV_onshell_physical.hpp"
 
 #include "gm2_log.hpp"

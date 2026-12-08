@@ -16,6 +16,13 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell.cpp
+ * @brief Implementation of the MSSMNoFV model class, including the
+ * conversion of the input parameters to the mixed on-shell/DR-bar
+ * scheme of GM2Calc.
+ */
+
 #include "gm2calc/MSSMNoFV_onshell.hpp"
 #include "gm2calc/gm2_error.hpp"
 

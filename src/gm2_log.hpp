@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_log.hpp
+ * @brief Macros to print error, warning and verbose messages.
+ */
+
 #ifndef GM2_LOG_HPP
 #define GM2_LOG_HPP
 

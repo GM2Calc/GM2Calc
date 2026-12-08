@@ -16,6 +16,12 @@
  * <http://www.gnu.org/licenses/>.
  * ==================================================================== */
 
+/**
+ * @file THDM/gm2_uncertainty_c.cpp
+ * @brief C interface to the functions to calculate the theory
+ * uncertainty of a_mu in the 2HDM.
+ */
+
 #include "gm2calc/gm2_uncertainty.h"
 #include "gm2calc/gm2_uncertainty.hpp"
 #include "gm2_uncertainty_helpers.h"

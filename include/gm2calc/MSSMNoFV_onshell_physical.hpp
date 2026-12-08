@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_physical.hpp
+ * @brief Pole masses and mixing matrices of the MSSMNoFV.
+ */
+
 #ifndef GM2_MSSMNoFV_ONSHELL_PHYSICAL_HPP
 #define GM2_MSSMNoFV_ONSHELL_PHYSICAL_HPP
 

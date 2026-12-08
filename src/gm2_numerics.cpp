@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_numerics.cpp
+ * @brief Implementation of numerical helper functions.
+ */
+
 #include "gm2_numerics.hpp"
 
 namespace gm2calc {

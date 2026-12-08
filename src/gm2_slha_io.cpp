@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_slha_io.cpp
+ * @brief Implementation of the SLHA input and output routines.
+ */
+
 #include "gm2_slha_io.hpp"
 
 #include "gm2calc/MSSMNoFV_onshell.hpp"

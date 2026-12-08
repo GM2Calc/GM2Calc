@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_problems.cpp
+ * @brief Implementation of the class with the MSSMNoFV problems and
+ * warnings.
+ */
+
 #include "gm2calc/MSSMNoFV_onshell_problems.hpp"
 
 #include <algorithm>

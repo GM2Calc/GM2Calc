@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV/gm2_1loop_helpers.hpp
+ * @brief Declarations of the individual 1-loop contributions to a_mu in
+ * the MSSMNoFV and of the auxiliary functions.
+ */
+
 #ifndef GM2_MSSMNOFV_1LOOP_HELPERS_HPP
 #define GM2_MSSMNOFV_1LOOP_HELPERS_HPP
 

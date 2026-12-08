@@ -223,7 +223,7 @@ double calculate_mb_SM5_DRbar(
  * scale Q.
  *
  * @param mt_pole top quark pole mass
- * @param alpha_s_at_mz strong coupling at the scale Q = mz
+ * @param alpha_s_mz strong coupling at the scale Q = mz
  * @param mz Z boson pole mass
  * @param scale renormalization scale
  *

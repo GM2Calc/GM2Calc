@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM/gm2_2loop_helpers.hpp
+ * @brief Declarations of the bosonic and fermionic 2-loop contributions
+ * to a_mu in the 2HDM and of the corresponding parameter structs.
+ */
+
 #ifndef GM2_THDM_2LOOP_HELPERS_HPP
 #define GM2_THDM_2LOOP_HELPERS_HPP
 
@@ -104,11 +110,11 @@ double fuA(double ms2, double mu2, double mw2, double mz2) noexcept;
 double fdA(double ms2, double md2, double mw2, double mz2) noexcept;
 /// Eq (53), arxiv:1607.06292, f = l, S = A
 double flA(double ms2, double ml2, double mw2, double mz2) noexcept;
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = u
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = u
 double fuHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept;
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = d
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = d
 double fdHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept;
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = l
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = l
 double flHp(double ms2, double ml2, double mw2, double mz2) noexcept;
 
 } // namespace thdm

@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file SM.hpp
+ * @brief Standard Model parameters, used as input for the 2HDM.
+ */
+
 #ifndef GM2_SM_HPP
 #define GM2_SM_HPP
 

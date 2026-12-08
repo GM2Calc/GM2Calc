@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM/gm2_1loop_helpers.hpp
+ * @brief Declarations of the 1-loop contributions to a_mu in the 2HDM
+ * and of the corresponding parameter struct.
+ */
+
 #ifndef GM2_THDM_1LOOP_HELPERS_HPP
 #define GM2_THDM_1LOOP_HELPERS_HPP
 
@@ -40,7 +46,7 @@ struct THDM_1L_parameters {
    Eigen::Matrix<std::complex<double>,3,3> ylh{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Y_l^h coefficients with l={e,m,τ}
    Eigen::Matrix<std::complex<double>,3,3> ylH{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Y_l^H coefficients with l={e,m,τ}
    Eigen::Matrix<std::complex<double>,3,3> ylA{Eigen::Matrix<std::complex<double>,3,3>::Zero()}; ///< Y_l^A coefficients with l={e,m,τ}
-   Eigen::Matrix<std::complex<double>,3,3> ylHp{Eigen::Matrix<std::complex<double>,3,3>::Zero()};///< Y_l^{H^\pm} coefficients with l={e,m,τ}
+   Eigen::Matrix<std::complex<double>,3,3> ylHp{Eigen::Matrix<std::complex<double>,3,3>::Zero()};///< \f$Y_l^{H^\pm}\f$ coefficients with l={e,m,τ}
 };
 
 // === 1-loop contributions ===

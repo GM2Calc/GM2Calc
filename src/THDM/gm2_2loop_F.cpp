@@ -154,7 +154,7 @@ double ffS(double ms2, double mf2, const F_neut_pars& pars, const F_sm_pars& sm,
    return fSgamma(ms2, mf2, pars, FH) + fSZ(ms2, mf2, pars, sm, FHZ);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = l
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = l
 double flHp(double ms2, double ml2, const F_char_pars& pars, const F_sm_pars& sm) noexcept
 {
    const double mw2 = sm.mw2;
@@ -165,7 +165,7 @@ double flHp(double ms2, double ml2, const F_char_pars& pars, const F_sm_pars& sm
    return -nc*FCWl(x, y);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = u
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = u
 double fuHp(double ms2, double md2, double mu2, const F_char_pars& pars, const F_sm_pars& sm) noexcept
 {
    const double mw2 = sm.mw2;
@@ -180,7 +180,7 @@ double fuHp(double ms2, double md2, double mu2, const F_char_pars& pars, const F
    return -nc*FCWu(xu, xd, yu, yd, qu, qd);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = d
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = d
 double fdHp(double ms2, double md2, double mu2, const F_char_pars& pars, const F_sm_pars& sm) noexcept
 {
    const double mw2 = sm.mw2;
@@ -263,7 +263,7 @@ double flA(double ms2, double ml2, double mw2, double mz2) noexcept
    return ffS(ms2, ml2, pars, sm, lFA, lFAZ);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = u
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = u
 double fuHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept
 {
    const F_char_pars pars{q_d, q_u, 3.0};
@@ -271,7 +271,7 @@ double fuHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept
    return fuHp(ms2, md2, mu2, pars, sm);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = d
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = d
 double fdHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept
 {
    const F_char_pars pars{q_d, q_u, 3.0};
@@ -279,7 +279,7 @@ double fdHp(double ms2, double md2, double mu2, double mw2, double mz2) noexcept
    return fdHp(ms2, md2, mu2, pars, sm);
 }
 
-/// Eq (59), arxiv:1607.06292, S = H^\pm, f = l
+/// Eq (59), arxiv:1607.06292, S = \f$H^\pm\f$, f = l
 double flHp(double ms2, double ml2, double mw2, double mz2) noexcept
 {
    const F_char_pars pars{q_l, q_v, 1.0};

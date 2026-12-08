@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_ffunctions.hpp
+ * @brief Declarations of the loop functions.
+ */
+
 #ifndef GM2_FFUNCTIONS_HPP
 #define GM2_FFUNCTIONS_HPP
 

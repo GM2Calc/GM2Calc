@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_soft_parameters.cpp
+ * @brief Implementation of the class with the MSSMNoFV soft-breaking
+ * parameters.
+ */
+
 #include "gm2calc/MSSMNoFV_onshell_soft_parameters.hpp"
 
 #include <iostream>

@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_susy_parameters.cpp
+ * @brief Implementation of the class with the MSSMNoFV SUSY parameters.
+ */
+
 #include "gm2calc/MSSMNoFV_onshell_susy_parameters.hpp"
 
 #include <iostream>

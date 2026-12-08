@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file SM.cpp
+ * @brief Implementation of the Standard Model parameter class,
+ * including the CKM matrix.
+ */
+
 #include "gm2calc/SM.hpp"
 #include "gm2calc/gm2_error.hpp"
 #include "gm2_numerics.hpp"

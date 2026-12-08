@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_linalg.hpp
+ * @brief Singular value decomposition and diagonalization of hermitian
+ * and symmetric matrices.
+ */
+
 #ifndef GM2_LINALG_HPP
 #define GM2_LINALG_HPP
 

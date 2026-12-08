@@ -36,9 +36,9 @@ namespace gm2calc {
  * tan(beta) resummation.
  *
  * The estimated uncertainty is the magnitude amu(1-loop) (including
- * tan(beta) resummation).
+ * tan(beta) resummation).  The first argument (model parameters)
+ * is unused and only serves as a tag type.
  *
- * @param model model parameters (unused tag type)
  * @param amu_1L 1-loop contribution to amu
  *
  * @return uncertainty for amu(0-loop) w/ tan(beta) resummation

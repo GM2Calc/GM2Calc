@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_2loop.hpp
+ * @brief Declarations of the functions to calculate the 2-loop
+ * contributions to a_mu in the MSSMNoFV and the 2HDM.
+ */
+
 #ifndef GM2_2LOOP_HPP
 #define GM2_2LOOP_HPP
 

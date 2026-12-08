@@ -38,9 +38,9 @@ namespace gm2calc {
  * Calculates uncertainty associated with amu(0-loop)
  *
  * The estimated uncertainty is the magnitude amu(1-loop) plus
- * amu(2-loop).
+ * amu(2-loop).  The first argument (model parameters) is unused
+ * and only serves as a tag type.
  *
- * @param model model parameters (unused tag type)
  * @param amu_1L 1-loop contribution to amu
  * @param amu_2L 2-loop contribution to amu
  *

@@ -16,6 +16,11 @@
  * <http://www.gnu.org/licenses/>.
  * ==================================================================== */
 
+/**
+ * @file gm2_version.h
+ * @brief Version number of GM2Calc.
+ */
+
 #ifndef GM2_VERSION_H
 #define GM2_VERSION_H
 

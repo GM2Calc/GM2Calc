@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_ffunctions.cpp
+ * @brief Implementation of the loop functions.
+ */
+
 #include "gm2_ffunctions.hpp"
 #include "gm2_dilog.hpp"
 #include "gm2_log.hpp"

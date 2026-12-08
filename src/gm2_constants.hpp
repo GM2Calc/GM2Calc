@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_constants.hpp
+ * @brief Numerical constants and default values of the Standard Model
+ * input parameters.
+ */
+
 #ifndef GM2_CONSTANTS_HPP
 #define GM2_CONSTANTS_HPP
 

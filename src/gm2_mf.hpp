@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_mf.hpp
+ * @brief Declarations of the functions to calculate running SM fermion
+ * masses.
+ */
+
 #ifndef GM2_MF_HPP
 #define GM2_MF_HPP
 

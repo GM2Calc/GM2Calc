@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file SM_c.cpp
+ * @brief C interface to the Standard Model parameters.
+ */
+
 #include "gm2calc/SM.h"
 #include "gm2calc/SM.hpp"
 #include <complex>

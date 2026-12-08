@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_eigen_utils.hpp
+ * @brief Utility functions for Eigen arrays and matrices.
+ */
+
 #ifndef GM2_EIGEN_UTILS_HPP
 #define GM2_EIGEN_UTILS_HPP
 

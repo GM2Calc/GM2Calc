@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM.cpp
+ * @brief Implementation of the 2HDM model class.
+ */
+
 #include "gm2calc/THDM.hpp"
 #include "gm2calc/gm2_error.hpp"
 #include "gm2_log.hpp"

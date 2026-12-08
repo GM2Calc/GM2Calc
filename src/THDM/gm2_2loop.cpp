@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM/gm2_2loop.cpp
+ * @brief Calculation of the 2-loop contributions to a_mu in the 2HDM.
+ */
+
 #include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/THDM.hpp"
 #include "THDM/gm2_2loop_helpers.hpp"

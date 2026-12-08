@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM.hpp
+ * @brief 2HDM model class and the structs for the 2HDM input parameters
+ * in the gauge and in the mass basis.
+ */
+
 #ifndef GM2_THDM_HPP
 #define GM2_THDM_HPP
 

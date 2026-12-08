@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_error_c.cpp
+ * @brief C interface to the error codes of GM2Calc.
+ */
+
 #include "gm2calc/gm2_error.h"
 
 extern "C"

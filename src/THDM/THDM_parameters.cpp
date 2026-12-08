@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM_parameters.cpp
+ * @brief Implementation of the class with the 2HDM Lagrangian
+ * parameters.
+ */
+
 #include "gm2calc/THDM_parameters.hpp"
 
 #include <iostream>

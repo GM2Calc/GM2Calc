@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file THDM_problems.cpp
+ * @brief Implementation of the class with the 2HDM problems and
+ * warnings.
+ */
+
 #include "gm2calc/THDM_problems.hpp"
 
 #include <algorithm>

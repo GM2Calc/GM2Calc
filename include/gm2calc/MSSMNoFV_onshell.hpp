@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell.hpp
+ * @brief MSSMNoFV model class with parameters in the mixed on-shell/DR-
+ * bar scheme of GM2Calc.
+ */
+
 #ifndef GM2_MSSMNoFV_ONSHELL_HPP
 #define GM2_MSSMNoFV_ONSHELL_HPP
 

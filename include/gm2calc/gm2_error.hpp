@@ -16,6 +16,11 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_error.hpp
+ * @brief Exception classes thrown by GM2Calc.
+ */
+
 #ifndef GM2_ERROR_HPP
 #define GM2_ERROR_HPP
 

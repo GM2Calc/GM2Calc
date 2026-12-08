@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_uncertainty.hpp
+ * @brief Declarations of the functions to calculate the theory
+ * uncertainty of a_mu in the MSSMNoFV and the 2HDM.
+ */
+
 #ifndef GM2_UNCERTAINTY_HPP
 #define GM2_UNCERTAINTY_HPP
 

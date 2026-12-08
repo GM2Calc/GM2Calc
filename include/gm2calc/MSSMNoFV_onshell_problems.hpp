@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_problems.hpp
+ * @brief Problems and warnings that occur during the calculation of the
+ * MSSMNoFV spectrum.
+ */
+
 #ifndef GM2_MSSMNoFV_ONSHELL_PROBLEMS_HPP
 #define GM2_MSSMNoFV_ONSHELL_PROBLEMS_HPP
 

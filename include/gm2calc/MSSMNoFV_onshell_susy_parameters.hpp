@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file MSSMNoFV_onshell_susy_parameters.hpp
+ * @brief SUSY parameters (gauge and Yukawa couplings, mu, tan(beta),
+ * VEV) of the MSSMNoFV.
+ */
+
 #ifndef GM2_MSSMNoFV_ONSHELL_SUSY_PARAMETERS_HPP
 #define GM2_MSSMNoFV_ONSHELL_SUSY_PARAMETERS_HPP
 

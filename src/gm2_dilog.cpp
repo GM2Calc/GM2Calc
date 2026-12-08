@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_dilog.cpp
+ * @brief Implementation of the real and complex dilogarithm and of the
+ * Clausen function Cl_2.
+ */
+
 #include "gm2_dilog.hpp"
 #include <cmath>
 #include <limits>

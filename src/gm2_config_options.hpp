@@ -16,6 +16,12 @@
 // <http://www.gnu.org/licenses/>.
 // ====================================================================
 
+/**
+ * @file gm2_config_options.hpp
+ * @brief Configuration options for the calculation and the output of
+ * gm2calc.x.
+ */
+
 #ifndef GM2_CONFIG_OPTIONS_HPP
 #define GM2_CONFIG_OPTIONS_HPP
 
