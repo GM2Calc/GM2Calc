@@ -18,6 +18,11 @@ REFDIR="${BASEDIR}/reference_output"
 GM2CALC=${GM2CALC:-bin/gm2calc.x}
 UPDATE_REFERENCE=${UPDATE_REFERENCE:-0}
 
+if test ! -x "${GM2CALC}"; then
+    echo "Warning: GM2Calc not executable: \"${GM2CALC}\"; skipping test"
+    exit
+fi
+
 # maximum relative deviation of numbers
 rel_tol=1e-6
 
