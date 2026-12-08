@@ -316,10 +316,15 @@ double amu2L_F_charged(const THDM_F_parameters& thdm) noexcept
  *
  * Eq (53), arxiv:1607:06292
  *
- * @note CP conservation is assumed, i.e. the Yukawa couplings of the
- * neutral Higgs bosons must be real.  Complex couplings would require
- * additional terms proportional to Im(y_f) Im(y_l), see the result
- * for \f$\Delta a_\mu^{(1)}\f$ in arxiv:1502.04199.
+ * @note The lepton Yukawa couplings of the neutral Higgs bosons are
+ * assumed to be real, which is always the case in GM2Calc, because the
+ * parameters zeta_l, Delta_l and Pi_l are real.  Then
+ * Re(conj(y_f) y_l) = Re(y_f) y_l is the CP-even part of the coupling
+ * product, and terms proportional to Im(y_f) y_l contribute only to
+ * the muon EDM, not to a_mu.  Complex lepton Yukawa couplings would
+ * require an additional term Im(y_f) Im(y_l) multiplied by the loop
+ * function of the other CP parity (f_PS for h and H, f_S for A), see
+ * arxiv:1502.04199.
  */
 double amu2L_F_neutral(const THDM_F_parameters& thdm) noexcept
 {
