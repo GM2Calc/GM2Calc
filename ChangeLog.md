@@ -1,3 +1,65 @@
+GM2Calc-2.4.0 [unreleased]
+==========================
+
+New
+---
+
+ * C function `gm2calc_error_message()`, which returns the message of
+   the last error (commit 565215a).
+
+ * Extended test suite (corner cases, limits, comparison with 2HDMC,
+   output of `gm2calc.x`) and sanitizer CI job.
+
+Changes
+-------
+
+ * Change (commit c54376d): Require C++17.
+
+ * Change (commits da24b05, 18866a0): Require Eigen >= 3.3.
+
+ * Change (commit 372ee01): Update
+   [FindMathematica](https://github.com/sakra/FindMathematica) to
+   version 4.2.0.
+
+ * Change (commits ac6f394, 5cdf9ec): Stricter input validation with
+   specific error messages, also in the C and Mathematica interfaces
+   (commit 565215a).  tan(beta) = 1 is rejected in the MSSM.
+
+ * Change (commits 008bb46, 49ed38b): `gm2calc.x` returns exit code 1
+   for 2HDM problems with forced output and accepts only one input
+   file.
+
+ * Change (commits f33e21a, c1eb9f3): Document the public API.
+
+Fixed bugs
+----------
+
+ * Bugfix (commit c9b77c9): eps_Y in Delta_mu was always zero.
+
+ * Bugfix (commit 7e05414): Restore the decoupling limit of the 2HDM
+   fermionic 2-loop contribution.
+
+ * Bugfix (commits be584e4, d4b9248, 56d8ca7): On-shell conversion of
+   me2(1,1) for ambiguous smuon masses and consistency with the muon
+   Yukawa coupling.
+
+ * Bugfix (commits c0187a2, 4a07591, 6ada156, 3f381c9, c229dd7,
+   5204942, bf5a5b9, 04eae49, 0586732): Numerical instabilities of
+   loop functions close to degenerate and singular points.
+
+ * Bugfix (commit f76f342): Uninitialized masses for non-finite mass
+   matrices.
+
+ * Bugfix (commit d8cd81b): Potential buffer overflow in the C
+   interface.
+
+ * Bugfix (commit 565215a): Python examples with cppyy 3.5.
+
+ * Bugfix (commit 1abee47): Compilation with MSVC.
+
+ * Bugfix (commit 96320be): CMake warning about policy CMP0167.
+
+
 GM2Calc-2.3.1 [March, 17 2025]
 ==============================
 
