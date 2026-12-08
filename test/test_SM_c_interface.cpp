@@ -39,3 +39,9 @@ TEST_CASE("default")
       }
    }
 }
+
+
+TEST_CASE("null_pointer")
+{
+   gm2calc_sm_set_to_default(nullptr);
+}

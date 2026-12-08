@@ -12,8 +12,11 @@
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/gm2_uncertainty.hpp"
+#include "gm2_uncertainty_helpers.h"
+#include "gm2_uncertainty_helpers.hpp"
 #include "gm2calc/THDM.hpp"
 
+#include <cstring>
 #include <utility>
 
 
@@ -230,4 +233,115 @@ TEST_CASE("gauge_basis")
    test_gauge_basis(gm2calc::thdm::Yukawa_type::type_Y);
    test_gauge_basis(gm2calc::thdm::Yukawa_type::aligned);
    test_gauge_basis(gm2calc::thdm::Yukawa_type::general);
+}
+
+
+TEST_CASE("uncertainty_with_given_amu")
+{
+   const auto models = setup_mass_basis(gm2calc::thdm::Yukawa_type::type_2);
+   const auto mcpp = models.first;
+   const auto mc   = models.second;
+
+   const double amu1L = gm2calc::calculate_amu_1loop(mcpp);
+   const double amu2L = gm2calc::calculate_amu_2loop(mcpp);
+
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_0loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc::calculate_uncertainty_amu_0loop(mcpp, amu1L, amu2L));
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_1loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc::calculate_uncertainty_amu_1loop(mcpp, amu1L, amu2L));
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_2loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc::calculate_uncertainty_amu_2loop(mcpp, amu1L, amu2L));
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_0loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc_thdm_calculate_uncertainty_amu_0loop(mc));
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_1loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc_thdm_calculate_uncertainty_amu_1loop(mc));
+   CHECK(gm2calc_thdm_calculate_uncertainty_amu_2loop_amu1L_amu2L(mc, amu1L, amu2L)
+         == gm2calc_thdm_calculate_uncertainty_amu_2loop(mc));
+
+   gm2calc_thdm_free(mc);
+}
+
+
+TEST_CASE("int_to_c_yukawa_type")
+{
+   CHECK(int_to_c_yukawa_type(1) == gm2calc_THDM_type_1);
+   CHECK(int_to_c_yukawa_type(2) == gm2calc_THDM_type_2);
+   CHECK(int_to_c_yukawa_type(3) == gm2calc_THDM_type_X);
+   CHECK(int_to_c_yukawa_type(4) == gm2calc_THDM_type_Y);
+   CHECK(int_to_c_yukawa_type(5) == gm2calc_THDM_aligned);
+   CHECK(int_to_c_yukawa_type(6) == gm2calc_THDM_general);
+   // invalid values: error message and fall back to the general THDM
+   CHECK(int_to_c_yukawa_type(0) == gm2calc_THDM_general);
+   CHECK(int_to_c_yukawa_type(7) == gm2calc_THDM_general);
+}
+
+
+TEST_CASE("error_codes")
+{
+   gm2calc_SM csm;
+   gm2calc_sm_set_to_default(&csm);
+
+   gm2calc_THDM_config cconfig;
+   gm2calc_thdm_config_set_to_default(&cconfig);
+
+   gm2calc_THDM_mass_basis mbasis;
+   std::memset(&mbasis, 0, sizeof(mbasis));
+   mbasis.yukawa_type = gm2calc_THDM_type_2;
+   mbasis.mh = 125;
+   mbasis.mH = 400;
+   mbasis.mA = 420;
+   mbasis.mHp = 440;
+   mbasis.sin_beta_minus_alpha = 0.999;
+   mbasis.tan_beta = 3;
+   mbasis.m122 = 40000;
+
+   gm2calc_THDM_gauge_basis gbasis;
+   std::memset(&gbasis, 0, sizeof(gbasis));
+   gbasis.yukawa_type = gm2calc_THDM_type_2;
+   gbasis.lambda[0] = 0.26;
+   gbasis.lambda[1] = 0.26;
+   gbasis.lambda[2] = 0.5;
+   gbasis.tan_beta = 3;
+   gbasis.m122 = 40000;
+
+   gm2calc_thdm_config_set_to_default(nullptr);
+
+   // null model pointer
+   CHECK(gm2calc_thdm_new_with_mass_basis(nullptr, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(gm2calc_thdm_new_with_gauge_basis(nullptr, &gbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+
+   gm2calc_THDM* mc = nullptr;
+
+   // valid input
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(mc != nullptr);
+   gm2calc_thdm_free(mc);
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(mc != nullptr);
+   gm2calc_thdm_free(mc);
+
+   // invalid input
+   mbasis.tan_beta = -1;
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(mc == nullptr);
+   mbasis.tan_beta = 3;
+
+   gbasis.tan_beta = -1;
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(mc == nullptr);
+   gbasis.tan_beta = 3;
+
+   // tachyons
+   gbasis.m122 = -40000;
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_PhysicalProblem);
+   CHECK(mc == nullptr);
+}
+
+
+TEST_CASE("error_str")
+{
+   CHECK(std::strcmp(gm2calc_error_str(gm2calc_NoError), "no error") == 0);
+   CHECK(std::strcmp(gm2calc_error_str(gm2calc_InvalidInput), "Input parameter set to invalid value") == 0);
+   CHECK(std::strcmp(gm2calc_error_str(gm2calc_PhysicalProblem), "Physical problem has occurred during calculation") == 0);
+   CHECK(std::strcmp(gm2calc_error_str(gm2calc_UnknownError), "Unknown error") == 0);
 }

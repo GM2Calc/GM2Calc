@@ -4,13 +4,19 @@
 
 #include "gm2calc/gm2_1loop.h"
 #include "gm2calc/gm2_2loop.h"
+#include "gm2calc/gm2_error.h"
 #include "gm2calc/gm2_uncertainty.h"
 #include "gm2calc/MSSMNoFV_onshell.h"
 
 #include "gm2calc/gm2_1loop.hpp"
 #include "gm2calc/gm2_2loop.hpp"
 #include "gm2calc/gm2_uncertainty.hpp"
+#include "gm2_uncertainty_helpers.h"
+#include "gm2_uncertainty_helpers.hpp"
 #include "gm2calc/MSSMNoFV_onshell.hpp"
+
+#include <limits>
+#include <string>
 
 #define CHECK_CLOSE(a,b,eps)                            \
    do {                                                 \
@@ -20,6 +26,7 @@
 
 #define CHECK_EQUAL(a,b)                                \
    CHECK_CLOSE(a,b,std::numeric_limits<double>::epsilon())
+
 
 
 class Cleanup_on_destruction {
@@ -394,4 +401,122 @@ TEST_CASE("uncertainty-size")
 
    CHECK_GT(damu_0l, damu_1l);
    CHECK_GT(damu_1l, damu_2l);
+}
+
+
+TEST_CASE("uncertainty-with-given-amu")
+{
+   MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+   Cleanup_on_destruction cleanup(model);
+
+   setup_gm2calc_scheme(model);
+
+   const gm2calc::MSSMNoFV_onshell mcpp(
+      *reinterpret_cast<const gm2calc::MSSMNoFV_onshell*>(model));
+
+   const double amu1L = gm2calc::calculate_amu_1loop(mcpp);
+   const double amu2L = gm2calc::calculate_amu_2loop(mcpp);
+
+   CHECK_EQUAL(gm2calc_mssmnofv_calculate_uncertainty_amu_0loop_amu1L(model, amu1L),
+               gm2calc::calculate_uncertainty_amu_0loop(mcpp, amu1L));
+   CHECK_EQUAL(gm2calc_mssmnofv_calculate_uncertainty_amu_1loop_amu2L(model, amu2L),
+               gm2calc::calculate_uncertainty_amu_1loop(mcpp, amu2L));
+   CHECK_EQUAL(gm2calc_mssmnofv_calculate_uncertainty_amu_0loop_amu1L(model, amu1L),
+               gm2calc_mssmnofv_calculate_uncertainty_amu_0loop(model));
+   CHECK_EQUAL(gm2calc_mssmnofv_calculate_uncertainty_amu_1loop_amu2L(model, amu2L),
+               gm2calc_mssmnofv_calculate_uncertainty_amu_1loop(model));
+}
+
+
+TEST_CASE("error_codes")
+{
+   {
+      INFO("valid input");
+      MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+      Cleanup_on_destruction cleanup(model);
+      setup_gm2calc_scheme(model);
+      CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_NoError);
+      CHECK(gm2calc_mssmnofv_have_problem(model) == 0);
+   }
+
+   {
+      INFO("M1 = 0");
+      MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+      Cleanup_on_destruction cleanup(model);
+      setup_gm2calc_scheme(model);
+      gm2calc_mssmnofv_set_MassB(model, 0);
+      CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_InvalidInput);
+      CHECK(gm2calc_mssmnofv_convert_to_onshell(model) == gm2calc_InvalidInput);
+      CHECK(gm2calc_mssmnofv_convert_to_onshell_params(model, 1e-8, 100) == gm2calc_InvalidInput);
+   }
+
+   {
+      INFO("tachyonic smuon");
+      MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+      Cleanup_on_destruction cleanup(model);
+      setup_gm2calc_scheme(model);
+      gm2calc_mssmnofv_set_Mu(model, 30000);
+      gm2calc_mssmnofv_set_TB(model, 100);
+      CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_PhysicalProblem);
+      CHECK(gm2calc_mssmnofv_have_problem(model) != 0);
+
+      char msg[400];
+      gm2calc_mssmnofv_get_problems(model, msg, sizeof(msg));
+      INFO(msg);
+      CHECK(std::string(msg).find("Problem: ") == 0);
+      CHECK(std::string(msg).find("tachyon") != std::string::npos);
+
+      // The conversion to the on-shell scheme determines ml2(1,1) and
+      // me2(1,1) from the (non-tachyonic) smuon pole masses, which
+      // removes the tachyon.
+      CHECK(gm2calc_mssmnofv_convert_to_onshell(model) == gm2calc_NoError);
+      CHECK(gm2calc_mssmnofv_have_problem(model) == 0);
+   }
+}
+
+
+TEST_CASE("problems_and_warnings")
+{
+   MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
+   Cleanup_on_destruction cleanup(model);
+
+   setup_slha_scheme(model);
+
+   // conversion cannot converge with a single iteration
+   gm2calc_mssmnofv_set_verbose_output(model, 1);
+   CHECK(gm2calc_mssmnofv_convert_to_onshell_params(model, 1e-8, 1) == gm2calc_NoError);
+   gm2calc_mssmnofv_set_verbose_output(model, 0);
+
+   const auto& mcpp = *reinterpret_cast<const gm2calc::MSSMNoFV_onshell*>(model);
+   const std::string warnings = mcpp.get_problems().get_warnings();
+   INFO(warnings);
+
+   CHECK(gm2calc_mssmnofv_have_problem(model) == 0);
+   CHECK(gm2calc_mssmnofv_have_warning(model) != 0);
+   REQUIRE(warnings.size() > 10);
+
+   char msg[1000];
+   gm2calc_mssmnofv_get_warnings(model, msg, sizeof(msg));
+   CHECK(std::string(msg) == warnings);
+
+   // truncation to the buffer length
+   gm2calc_mssmnofv_get_warnings(model, msg, 6);
+   CHECK(std::string(msg) == warnings.substr(0, 5));
+
+   msg[0] = 'x';
+   gm2calc_mssmnofv_get_warnings(model, msg, 1);
+   CHECK(msg[0] == '\0');
+
+   // zero length or null buffer: nothing is written
+   msg[0] = 'x';
+   gm2calc_mssmnofv_get_warnings(model, msg, 0);
+   gm2calc_mssmnofv_get_problems(model, msg, 0);
+   CHECK(msg[0] == 'x');
+   gm2calc_mssmnofv_get_warnings(model, nullptr, 10);
+   gm2calc_mssmnofv_get_problems(model, nullptr, 10);
+
+   gm2calc_mssmnofv_get_problems(model, msg, sizeof(msg));
+   CHECK(std::string(msg).empty());
+
+   print_mssmnofv(model);
 }
