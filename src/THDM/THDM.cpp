@@ -416,6 +416,8 @@ Eigen::Matrix<std::complex<double>,3,3> THDM::get_ylHp() const
 
 void THDM::set_basis(const thdm::Gauge_basis& basis)
 {
+   check_sm_input();
+
    if (basis.tan_beta <= 0) {
       const char* err = "tan(beta) must be greater than zero.";
       if (config.force_output) {
@@ -455,6 +457,8 @@ void THDM::set_basis(const thdm::Gauge_basis& basis)
 
 void THDM::set_basis(const thdm::Mass_basis& basis)
 {
+   check_sm_input();
+
    if (basis.mh > basis.mH) {
       const char* err = "mh must be less than or equal to mH.";
       if (config.force_output) {
@@ -622,6 +626,36 @@ const char* THDM::yukawa_type_to_string() const
          break;
    }
    throw ESetupError("Bug: unhandled case in yukawa_type_to_string.");
+}
+
+/**
+ * Checks the SM input parameters, which would otherwise lead to
+ * non-finite results.
+ */
+void THDM::check_sm_input() const
+{
+   const auto check = [this] (bool ok, const char* err) {
+      if (!ok) {
+         if (config.force_output) {
+            WARNING(err);
+         } else {
+            throw EInvalidInput(err);
+         }
+      }
+   };
+
+   check(sm.get_alpha_em_mz() > 0 && std::isfinite(sm.get_alpha_em_mz()),
+         "alpha_em(MZ) must be greater than zero.");
+   check(sm.get_mz() > 0, "MZ must be greater than zero.");
+   check(sm.get_mw() > 0, "MW must be greater than zero.");
+   check(sm.get_mw() < sm.get_mz(), "MW must be less than MZ.");
+   check(sm.get_mh() > 0, "SM Higgs boson mass must be greater than zero.");
+   check(sm.get_mu(2) > 0, "top quark mass must be greater than zero.");
+   check(sm.get_md(2) > 0, "bottom quark mass must be greater than zero.");
+   check(sm.get_ml(1) > 0, "muon mass must be greater than zero.");
+   check(sm.get_mu().minCoeff() >= 0 && sm.get_md().minCoeff() >= 0 &&
+         sm.get_ml().minCoeff() >= 0 && sm.get_mv().minCoeff() >= 0,
+         "fermion masses must not be negative.");
 }
 
 void THDM::validate() const

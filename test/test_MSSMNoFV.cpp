@@ -3,9 +3,12 @@
 #include "doctest.h"
 #include "check_close.hpp"
 #include "gm2calc/MSSMNoFV_onshell.hpp"
+#include "gm2calc/gm2_error.hpp"
 #include "gm2calc/gm2_uncertainty.hpp"
 #include "gm2_linalg.hpp"
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -101,7 +104,8 @@ gm2calc::MSSMNoFV_onshell setup_slha(double eps)
    return model;
 }
 
-gm2calc::MSSMNoFV_onshell setup_gm2calc()
+/// sets the GM2Calc input parameters (without calculating the spectrum)
+gm2calc::MSSMNoFV_onshell make_gm2calc_input()
 {
    gm2calc::MSSMNoFV_onshell model;
    model.set_verbose_output(true);
@@ -140,6 +144,13 @@ gm2calc::MSSMNoFV_onshell setup_gm2calc()
    model.set_Ae(2,2,0);                   // 2L
    model.set_MA0(1500);                   // 2L
    model.set_scale(454.7);                // 2L
+
+   return model;
+}
+
+gm2calc::MSSMNoFV_onshell setup_gm2calc()
+{
+   auto model = make_gm2calc_input();
 
    // calculate mass spectrum
    model.calculate_masses();
@@ -784,5 +795,62 @@ TEST_CASE("neutralino_conventions")
       const double d = std::min((p.ZN.row(i) - ZN_hk.row(i)).cwiseAbs().maxCoeff(),
                                 (p.ZN.row(i) + ZN_hk.row(i)).cwiseAbs().maxCoeff());
       CHECK(d < eps);
+   }
+}
+
+
+// Invalid input parameters must be rejected with an EInvalidInput
+// exception.  With force output, only a warning is printed.
+TEST_CASE("invalid_input")
+{
+   using Model = gm2calc::MSSMNoFV_onshell;
+
+   // GM2Calc input: checked in calculate_masses()
+   const std::pair<const char*, std::function<void(Model&)>> invalid_gm2calc[] = {
+      {"Q = 0"          , [] (Model& m) { m.set_scale(0); }},
+      {"alpha(MZ) < 0"  , [] (Model& m) { m.set_alpha_MZ(-1); }},
+      {"alpha(0) = 0"   , [] (Model& m) { m.set_alpha_thompson(0); }},
+      {"alpha_s < 0"    , [] (Model& m) { m.set_g3(std::sqrt(-1.0)); }},
+      {"mb(mb) = 0"     , [] (Model& m) { m.get_physical().MFb = 0; }},
+      {"MW < 0"         , [] (Model& m) { m.get_physical().MVWm = -80; }},
+      {"MZ < 0"         , [] (Model& m) { m.get_physical().MVZ = -91; }},
+      {"m_mu < 0"       , [] (Model& m) { m.get_physical().MFm = -0.1; }},
+      {"tan(beta) < 0"  , [] (Model& m) { m.set_TB(-10); }},
+      {"MA = 0"         , [] (Model& m) { m.set_MA0(0); }},
+      {"mq2(1,1) = 0"   , [] (Model& m) { m.set_mq2(0, 0, 0); }},
+      {"mu2(2,2) = 0"   , [] (Model& m) { m.set_mu2(1, 1, 0); }},
+      {"md2(3,3) = 0"   , [] (Model& m) { m.set_md2(2, 2, 0); }},
+      {"ml2(1,1) = 0"   , [] (Model& m) { m.set_ml2(0, 0, 0); }},
+      {"me2(2,2) = 0"   , [] (Model& m) { m.set_me2(1, 1, 0); }},
+   };
+
+   REQUIRE_NOTHROW(setup_gm2calc());
+
+   for (const auto& p: invalid_gm2calc) {
+      INFO(p.first);
+
+      auto model = make_gm2calc_input();
+      p.second(model);
+      CHECK_THROWS_AS(model.calculate_masses(), gm2calc::EInvalidInput);
+
+      auto model_force = make_gm2calc_input();
+      p.second(model_force);
+      model_force.do_force_output(true);
+      CHECK_NOTHROW(model_force.calculate_masses());
+   }
+
+   // SLHA input: checked in convert_to_onshell()
+   const std::pair<const char*, std::function<void(Model&)>> invalid_slha[] = {
+      {"MCha(1) = 0"    , [] (Model& m) { m.get_physical().MCha(0) = 0; }},
+      {"MCha(2) = 0"    , [] (Model& m) { m.get_physical().MCha(1) = 0; }},
+      {"mq2(2,2) = 0"   , [] (Model& m) { m.set_mq2(1, 1, 0); }},
+   };
+
+   for (const auto& p: invalid_slha) {
+      INFO(p.first);
+
+      auto model = make_slha_input();
+      p.second(model);
+      CHECK_THROWS_AS(model.convert_to_onshell(1e-8), gm2calc::EInvalidInput);
    }
 }

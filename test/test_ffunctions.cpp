@@ -5,6 +5,7 @@
 #include "gm2_ffunctions.hpp"
 #include "read_data.hpp"
 #include <cmath>
+#include <initializer_list>
 #include <limits>
 #include <string>
 
@@ -611,5 +612,36 @@ TEST_CASE("asymptotic_limits")
       const double lz = std::log(z);
       CHECK_CLOSE(gm2calc::f_PS(z), lz + 2, 1e-6);
       CHECK_CLOSE(gm2calc::f_S(z), -2./3*lz - 13./9, 1e-6);
+   }
+}
+
+
+// FCWu and FCWd for a massless quark in the loop.  If the quark that
+// couples to the external Higgs boson (u in FCWu, d in FCWd) is
+// massless, the functions vanish.  If its partner is massless, the
+// functions have a smooth limit, which is approached like
+// delta*log(delta)^2 with delta the squared mass ratio of the quarks.
+TEST_CASE("test_FCWu_FCWd_massless_quark")
+{
+   const double qu = 2./3, qd = -1./3;
+   const double mHp2 = 440.0*440.0, mw2 = 80.38*80.38;
+   const double delta = 1e-16;
+
+   for (const double mq: {173.0, 4.18, 1.27}) {
+      const double x = mq*mq/mHp2, y = mq*mq/mw2;
+
+      INFO("mq = " << mq);
+
+      // massless coupling quark
+      CHECK(gm2calc::FCWu(0, x, 0, y, qu, qd) == 0);
+      CHECK(gm2calc::FCWd(x, 0, y, 0, qu, qd) == 0);
+      CHECK(gm2calc::FCWu(0, 0, 0, 0, qu, qd) == 0);
+      CHECK(gm2calc::FCWd(0, 0, 0, 0, qu, qd) == 0);
+
+      // massless partner quark
+      CHECK_CLOSE(gm2calc::FCWu(x, 0, y, 0, qu, qd),
+                  gm2calc::FCWu(x, delta*x, y, delta*y, qu, qd), 1e-10);
+      CHECK_CLOSE(gm2calc::FCWd(0, x, 0, y, qu, qd),
+                  gm2calc::FCWd(delta*x, x, delta*y, y, qu, qd), 1e-10);
    }
 }

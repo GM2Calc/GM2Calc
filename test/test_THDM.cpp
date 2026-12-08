@@ -11,8 +11,10 @@
 
 #include <cmath>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 #include <sstream>
+#include <utility>
 
 
 namespace {
@@ -250,9 +252,44 @@ TEST_CASE("invalid_input")
       CHECK_NOTHROW(gm2calc::THDM(basis, gm2calc::SM{}, config));
    }
 
+   // invalid SM input parameters
+   const std::function<void(gm2calc::SM&)> invalid_sm[] = {
+      [] (auto& sm) { sm.set_alpha_em_mz(0); },
+      [] (auto& sm) { sm.set_alpha_em_mz(-0.01); },
+      [] (auto& sm) { sm.set_mz(0); },
+      [] (auto& sm) { sm.set_mw(0); },
+      [] (auto& sm) { sm.set_mz(50); },                // MZ < MW
+      [] (auto& sm) { sm.set_mh(0); },
+      [] (auto& sm) { sm.set_mu(2, 0); },              // mt = 0
+      [] (auto& sm) { sm.set_md(2, 0); },              // mb = 0
+      [] (auto& sm) { sm.set_ml(1, 0); },              // m_mu = 0
+      [] (auto& sm) { sm.set_ml(2, -1); },             // m_tau < 0
+      [] (auto& sm) { sm.set_mu(0, -1e-3); },          // m_u < 0
+   };
+
+   i = 0;
+   for (const auto& make_invalid: invalid_sm) {
+      INFO("invalid SM input " << i++);
+      gm2calc::SM sm;
+      make_invalid(sm);
+
+      config.force_output = false;
+      CHECK_THROWS_AS(gm2calc::THDM(valid_mass_basis(), sm, config), gm2calc::EInvalidInput);
+
+      config.force_output = true;
+      CHECK_NOTHROW(gm2calc::THDM(valid_mass_basis(), sm, config));
+   }
+
    gm2calc::thdm::Gauge_basis gauge_basis;
    gauge_basis.lambda << 0.26, 0.26, 0.5, 0, 0, 0, 0;
    gauge_basis.m122 = sqr(200);
+
+   {
+      gm2calc::SM sm;
+      sm.set_mz(0);
+      config.force_output = false;
+      CHECK_THROWS_AS(gm2calc::THDM(gauge_basis, sm, config), gm2calc::EInvalidInput);
+   }
 
    for (const double tb: {0.0, -1.0}) {
       INFO("tan(beta) = " << tb);
@@ -1096,4 +1133,51 @@ TEST_CASE("force_output_flag")
    CHECK(model.do_force_output());
    model.do_force_output(false);
    CHECK(!model.do_force_output());
+}
+
+
+// A massless light fermion (u, d, e) must yield a finite a_mu, which
+// is the limit m -> 0 of the result with a small mass.  In the general
+// THDM the massless fermion still has a Yukawa coupling, if Pi_f != 0.
+TEST_CASE("massless_light_fermions")
+{
+   const auto calc = [] (double m, bool general) {
+      gm2calc::SM sm;
+      sm.set_mu(0, m);
+      sm.set_md(0, m);
+      sm.set_ml(0, m);
+
+      gm2calc::thdm::Mass_basis basis;
+      basis.mh = 125;
+      basis.mH = 400;
+      basis.mA = 420;
+      basis.mHp = 440;
+      basis.sin_beta_minus_alpha = 0.995;
+      basis.tan_beta = 3;
+      basis.m122 = 40000;
+
+      if (general) {
+         basis.yukawa_type = gm2calc::thdm::Yukawa_type::general;
+         basis.Pi_u(0,0) = 1e-3;
+         basis.Pi_d(0,0) = 1e-3;
+         basis.Pi_l(0,0) = 1e-3;
+      }
+
+      gm2calc::THDM model(basis, sm);
+
+      return std::make_pair(gm2calc::calculate_amu_1loop(model),
+                            gm2calc::calculate_amu_2loop(model));
+   };
+
+   for (const bool general: {false, true}) {
+      INFO("general = " << general);
+
+      const auto massless = calc(0, general);
+      const auto light = calc(1e-9, general);
+
+      CHECK(std::isfinite(massless.first));
+      CHECK(std::isfinite(massless.second));
+      CHECK_CLOSE(massless.first, light.first, 1e-14);
+      CHECK_CLOSE(massless.second, light.second, 1e-8);
+   }
 }

@@ -31,6 +31,7 @@
 #include "gm2_log.hpp"
 #include "gm2_slha_io.hpp"
 
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -248,6 +249,34 @@ double calculate_amu(const gm2calc::MSSMNoFV_onshell& model,
 }
 
 /**
+ * Checks that a calculated value is finite.  Missing or unphysical
+ * input parameters (e.g. zero masses) can lead to NaN or infinite
+ * results, which must not be reported as a valid result.  If output
+ * is forced, a warning is printed instead.
+ *
+ * @param value calculated value
+ * @param name name of the value
+ * @param options configuration options
+ *
+ * @return value
+ * @throw gm2calc::EPhysicalProblem if value is NaN or infinite and
+ * output is not forced
+ */
+double check_finite(double value, const std::string& name,
+                    const gm2calc::Config_options& options)
+{
+   if (!std::isfinite(value)) {
+      const std::string msg = name + " is not finite (" +
+         std::to_string(value) + "), please check the input parameters";
+      if (!options.force_output) {
+         throw gm2calc::EPhysicalProblem(msg);
+      }
+      WARNING(msg);
+   }
+   return value;
+}
+
+/**
  * Calculates a_mu for a given set of configuration options (loop
  * order).
  *
@@ -390,9 +419,11 @@ struct Minimal_writer {
                    const gm2calc::Config_options& options,
                    gm2calc::GM2_slha_io& /* unused */)
    {
+      // a_mu is checked also if only its uncertainty is printed
+      const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
       const auto value = options.calculate_uncertainty
-                            ? calculate_uncertainty(model, options)
-                            : calculate_amu(model, options);
+                            ? check_finite(calculate_uncertainty(model, options), "uncertainty of a_mu", options)
+                            : amu;
 
       std::cout << std::scientific << std::setprecision(8) << value << '\n';
    }
@@ -412,7 +443,7 @@ struct Detailed_writer;
 template<>
 struct Detailed_writer<gm2calc::MSSMNoFV_onshell> {
    void operator()(const gm2calc::MSSMNoFV_onshell& model,
-                   const gm2calc::Config_options& /* unused */,
+                   const gm2calc::Config_options& options,
                    gm2calc::GM2_slha_io& /* unused */)
    {
       const std::string error_str = model.get_problems().have_problem()
@@ -459,7 +490,8 @@ struct Detailed_writer<gm2calc::MSSMNoFV_onshell> {
       const double amu_2l_tanb_approx =
          (tan_beta_cor - 1.) * amu_1l_non_tan_beta_resummed;
 
-      const double amu_best = amu_1l + amu_2l;
+      const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
+      check_finite(amu_2l_uncertainty, "uncertainty of a_mu", options);
 
       std::cout
          << "====================================================================\n"
@@ -552,15 +584,16 @@ struct Detailed_writer<gm2calc::MSSMNoFV_onshell> {
 template<>
 struct Detailed_writer<gm2calc::THDM> {
    void operator()(const gm2calc::THDM& model,
-                   const gm2calc::Config_options& /* unused */,
+                   const gm2calc::Config_options& options,
                    gm2calc::GM2_slha_io& /* unused */)
    {
       const double amu_1l = gm2calc::calculate_amu_1loop(model);
       const double amu_2l = gm2calc::calculate_amu_2loop(model);
       const double amu_2l_B = gm2calc::calculate_amu_2loop_bosonic(model);
       const double amu_2l_F = gm2calc::calculate_amu_2loop_fermionic(model);
-      const double amu_2l_uncertainty = gm2calc::calculate_uncertainty_amu_2loop(model);
-      const double amu_best = amu_1l + amu_2l;
+      const double amu_2l_uncertainty = check_finite(
+         gm2calc::calculate_uncertainty_amu_2loop(model), "uncertainty of a_mu", options);
+      const double amu_best = check_finite(amu_1l + amu_2l, "a_mu", options);
 
       std::cout
          << "====================================================================\n"
@@ -606,7 +639,7 @@ struct SLHA_writer {
                    gm2calc::GM2_slha_io& slha_io)
    {
       const SLHA_entry amu_entry = [&] {
-         const auto amu = calculate_amu(model, options);
+         const auto amu = check_finite(calculate_amu(model, options), "a_mu", options);
          const auto amu_comment = "Delta(g-2)_muon/2";
 
          switch (options.output_format) {
@@ -624,7 +657,8 @@ struct SLHA_writer {
       set_SLHA_value(slha_io, amu_entry);
 
       if (options.calculate_uncertainty) {
-         const auto damu = calculate_uncertainty(model, options);
+         const auto damu = check_finite(calculate_uncertainty(model, options),
+                                        "uncertainty of a_mu", options);
          const SLHA_entry damu_entry{"GM2CalcOutput", 1, damu,
                                      "uncertainty of Delta(g-2)_muon/2"};
          set_SLHA_value(slha_io, damu_entry);

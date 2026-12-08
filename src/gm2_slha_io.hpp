@@ -24,6 +24,7 @@
 #include "slhaea.h"
 
 #include <cmath>
+#include <cstddef>
 #include <iosfwd>
 #include <string>
 #include <type_traits>
@@ -121,31 +122,34 @@ template <class Scalar>
 Scalar GM2_slha_io::convert_to(const std::string& str)
 {
    Scalar value;
+   // number of characters processed; the whole string must be a
+   // number, otherwise e.g. "1.0D+03" would be read as 1
+   std::size_t pos = str.size();
    try {
       if (std::is_same<Scalar, int>::value) {
-         value = std::stoi(str);
+         value = std::stoi(str, &pos);
       } else if (std::is_same<Scalar, long>::value) {
-         value = std::stol(str);
+         value = std::stol(str, &pos);
       } else if (std::is_same<Scalar, long long>::value) {
-         value = std::stoll(str);
+         value = std::stoll(str, &pos);
       } else if (std::is_same<Scalar, unsigned long>::value) {
-         value = std::stoul(str);
+         value = std::stoul(str, &pos);
       } else if (std::is_same<Scalar, unsigned long long>::value) {
-         value = std::stoull(str);
+         value = std::stoull(str, &pos);
       } else if (std::is_same<Scalar, float>::value) {
-         value = std::stof(str);
+         value = std::stof(str, &pos);
       } else if (std::is_same<Scalar, double>::value) {
-         value = std::stod(str);
+         value = std::stod(str, &pos);
       } else if (std::is_same<Scalar, long double>::value) {
-         value = std::stold(str);
+         value = std::stold(str, &pos);
       } else {
          value = SLHAea::to<Scalar>(str);
       }
-      if (!std::isfinite(static_cast<double>(value))) {
+      if (pos != str.size() || !std::isfinite(static_cast<double>(value))) {
          throw 1;
       }
    }  catch (...) {
-      throw EReadError("non-numeric input");
+      throw EReadError("non-numeric input: " + str);
    }
    return value;
 }

@@ -1211,6 +1211,15 @@ double symmetric_limit(Fn f, double xu, double xd, double yu, double yd) noexcep
 /// relative difference below which symmetric_limit() is used
 constexpr double FCW_eps = 1e-4;
 
+/**
+ * Squared mass ratio of a massless quark relative to its partner in
+ * FCWu() and FCWd().  The functions approach their massless limit
+ * like delta*log(delta)^2, and for delta < 1e-16 the result is
+ * constant up to the numerical noise, which is of the same size as
+ * for physical light quarks, e.g. (md/mt)^2 ~ 1e-9.
+ */
+constexpr double FCW_massless_delta = 1e-20;
+
 } // anonymous namespace
 
 /**
@@ -1229,6 +1238,17 @@ double FCWu(double xu, double xd, double yu, double yd, double qu, double qd) no
    if (xu < 0 || xd < 0 || yu < 0 || yd < 0) {
       ERROR("FCWu: arguments must not be negative.");
       return std::numeric_limits<double>::quiet_NaN();
+   }
+
+   // FCWu vanishes faster than mu for mu -> 0
+   if (xu == 0 || yu == 0) {
+      return 0;
+   }
+
+   // massless down-type quark: use the smooth limit md -> 0
+   if (xd == 0 || yd == 0) {
+      xd = FCW_massless_delta*xu;
+      yd = FCW_massless_delta*yu;
    }
 
    const auto F = [qu, qd] (double xu, double xd, double yu, double yd) {
@@ -1259,6 +1279,17 @@ double FCWd(double xu, double xd, double yu, double yd, double qu, double qd) no
    if (xu < 0 || xd < 0 || yu < 0 || yd < 0) {
       ERROR("FCWd: arguments must not be negative.");
       return std::numeric_limits<double>::quiet_NaN();
+   }
+
+   // FCWd vanishes faster than md for md -> 0
+   if (xd == 0 || yd == 0) {
+      return 0;
+   }
+
+   // massless up-type quark: use the smooth limit mu -> 0
+   if (xu == 0 || yu == 0) {
+      xu = FCW_massless_delta*xd;
+      yu = FCW_massless_delta*yd;
    }
 
    const auto F = [qu, qd] (double xu, double xd, double yu, double yd) {

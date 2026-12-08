@@ -33,6 +33,7 @@
 #include <limits>
 #include <sstream>
 #include <string>
+#include <utility>
 
 
 namespace gm2calc {
@@ -195,6 +196,7 @@ void MSSMNoFV_onshell::convert_to_onshell(
    check_input();
    calculate_DRbar_masses();
    copy_susy_masses_to_pole();
+   check_pole_masses();
 
    calculate_mb_DRbar_MZ();
    convert_gauge_couplings();
@@ -275,6 +277,16 @@ void MSSMNoFV_onshell::check_input() const
    const double MZ = get_MZ();
    const double TB = get_TB();
 
+   WARN_OR_THROW_IF(!(get_scale() > 0), "renormalization scale Q must be positive");
+   WARN_OR_THROW_IF(!(get_EL() > 0)   , "alpha(MZ) must be positive");
+   WARN_OR_THROW_IF(!(get_EL0() > 0)  , "alpha(0) must be positive");
+   WARN_OR_THROW_IF(!(get_g3() >= 0)  , "alpha_s(MZ) must not be negative");
+   WARN_OR_THROW_IF(!(get_MBMB() > 0) , "bottom quark mass mb(mb) must be positive");
+   WARN_OR_THROW_IF(MW < 0            , "W mass is negative");
+   WARN_OR_THROW_IF(MZ < 0            , "Z mass is negative");
+   WARN_OR_THROW_IF(get_MM() < 0      , "Muon mass is negative");
+   WARN_OR_THROW_IF(TB < 0            , "tan(beta) is negative");
+   WARN_OR_THROW_IF(!(get_MA0() > 0)  , "CP-odd Higgs mass MA must be positive");
    WARN_OR_THROW_IF(MW >= MZ   , "MW >= MZ cannot be treated with GM2Calc");
    WARN_OR_THROW_IF_ZERO(MW    , "W mass is zero");
    WARN_OR_THROW_IF_ZERO(MZ    , "Z mass is zero");
@@ -289,8 +301,57 @@ void MSSMNoFV_onshell::check_input() const
 #undef WARN_OR_THROW_IF_ZERO
 }
 
+/**
+ * Checks that the diagonal soft-breaking sfermion mass parameters
+ * squared are positive.  All of them enter the logarithms of the
+ * 2-loop fermion/sfermion corrections, see amu2LFSfapprox().
+ * Negative values are reported in check_problems().
+ */
+void MSSMNoFV_onshell::check_soft_masses() const
+{
+   const std::pair<const char*, const Eigen::Matrix<double,3,3>*> pars[] = {
+      {"mq2", &get_mq2()}, {"mu2", &get_mu2()}, {"md2", &get_md2()},
+      {"ml2", &get_ml2()}, {"me2", &get_me2()}
+   };
+
+   for (const auto& p: pars) {
+      for (int i = 0; i < 3; ++i) {
+         if ((*p.second)(i,i) == 0) {
+            const std::string msg = std::string("soft mass squared ") + p.first +
+               "(" + std::to_string(i + 1) + "," + std::to_string(i + 1) + ") is zero";
+            if (do_force_output()) {
+               WARNING(msg);
+            } else {
+               throw EInvalidInput(msg);
+            }
+         }
+      }
+   }
+}
+
+/**
+ * Checks that the chargino pole masses are non-zero.  (If all
+ * chargino pole masses are zero, the tree-level masses are used, see
+ * copy_susy_masses_to_pole().)
+ */
+void MSSMNoFV_onshell::check_pole_masses() const
+{
+   for (int i = 0; i < 2; ++i) {
+      if (get_physical().MCha(i) == 0) {
+         const std::string msg = "chargino pole mass MCha(" + std::to_string(i + 1) + ") is zero";
+         if (do_force_output()) {
+            WARNING(msg);
+         } else {
+            throw EInvalidInput(msg);
+         }
+      }
+   }
+}
+
 void MSSMNoFV_onshell::check_problems() const
 {
+   check_soft_masses();
+
    if (get_problems().have_problem()) {
       if (!do_force_output()) {
          throw EPhysicalProblem(get_problems().get_problems());

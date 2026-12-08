@@ -67,6 +67,18 @@ const double t3_l = -0.5;     ///< SU(2)_L charge of charged lepton
 
 double sqr(double x) noexcept { return x*x; }
 
+/**
+ * Returns f/m, where f is the loop function times the Yukawa
+ * coupling of a fermion with mass m in the loop.  All loop functions
+ * vanish faster than m for m -> 0 (at most like m^2 log(m)^2), such
+ * that the contribution of a massless fermion is zero, even if its
+ * Yukawa coupling is non-zero (general THDM).
+ */
+double over_mass(double f, double m) noexcept
+{
+   return m == 0 ? 0 : f/m;
+}
+
 double calc_v2(const THDM_F_parameters& thdm) noexcept
 {
    const double mw2 = sqr(thdm.mw);
@@ -296,15 +308,15 @@ double amu2L_F_charged(const THDM_F_parameters& thdm) noexcept
    for (int i = 0; i < 3; ++i) {
       for (int j = 0; j < 3; ++j) {
          // u
-         res += fuHp(mHp2, sqr(thdm.md(j)), sqr(thdm.mu(i)), mw2, mz2)
-                *std::real(std::conj(thdm.yuHp(i,j))*thdm.vckm(i,j)*thdm.ylHp(1,1))/thdm.mu(i);
+         res += over_mass(fuHp(mHp2, sqr(thdm.md(j)), sqr(thdm.mu(i)), mw2, mz2)
+                *std::real(std::conj(thdm.yuHp(i,j))*thdm.vckm(i,j)*thdm.ylHp(1,1)), thdm.mu(i));
          // d
-         res += fdHp(mHp2, sqr(thdm.md(j)), sqr(thdm.mu(i)), mw2, mz2)
-                *std::real(std::conj(thdm.ydHp(i,j))*thdm.vckm(i,j)*thdm.ylHp(1,1))/thdm.md(j);
+         res += over_mass(fdHp(mHp2, sqr(thdm.md(j)), sqr(thdm.mu(i)), mw2, mz2)
+                *std::real(std::conj(thdm.ydHp(i,j))*thdm.vckm(i,j)*thdm.ylHp(1,1)), thdm.md(j));
       }
       // l
-      res += flHp(mHp2, sqr(thdm.ml(i)), mw2, mz2)
-             *std::real(std::conj(thdm.ylHp(i,i))*thdm.ylHp(1,1))/thdm.ml(i);
+      res += over_mass(flHp(mHp2, sqr(thdm.ml(i)), mw2, mz2)
+             *std::real(std::conj(thdm.ylHp(i,i))*thdm.ylHp(1,1)), thdm.ml(i));
    }
 
    return pref*res;
@@ -343,25 +355,25 @@ double amu2L_F_neutral(const THDM_F_parameters& thdm) noexcept
    // loop over generations
    for (int i = 0; i < 3; ++i) {
       // h
-      res += fuS(mh2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuh(i,i))*thdm.ylh(1,1))*v2/(thdm.mu(i)*thdm.ml(1));
-      res += fdS(mh2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydh(i,i))*thdm.ylh(1,1))*v2/(thdm.md(i)*thdm.ml(1));
-      res += flS(mh2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylh(i,i))*thdm.ylh(1,1))*v2/(thdm.ml(i)*thdm.ml(1));
+      res += over_mass(fuS(mh2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuh(i,i))*thdm.ylh(1,1)), thdm.mu(i))*v2/thdm.ml(1);
+      res += over_mass(fdS(mh2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydh(i,i))*thdm.ylh(1,1)), thdm.md(i))*v2/thdm.ml(1);
+      res += over_mass(flS(mh2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylh(i,i))*thdm.ylh(1,1)), thdm.ml(i))*v2/thdm.ml(1);
 
       // H
-      res += fuS(mH2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuH(i,i))*thdm.ylH(1,1))*v2/(thdm.mu(i)*thdm.ml(1));
-      res += fdS(mH2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydH(i,i))*thdm.ylH(1,1))*v2/(thdm.md(i)*thdm.ml(1));
-      res += flS(mH2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylH(i,i))*thdm.ylH(1,1))*v2/(thdm.ml(i)*thdm.ml(1));
+      res += over_mass(fuS(mH2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuH(i,i))*thdm.ylH(1,1)), thdm.mu(i))*v2/thdm.ml(1);
+      res += over_mass(fdS(mH2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydH(i,i))*thdm.ylH(1,1)), thdm.md(i))*v2/thdm.ml(1);
+      res += over_mass(flS(mH2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylH(i,i))*thdm.ylH(1,1)), thdm.ml(i))*v2/thdm.ml(1);
 
       // A
-      res += fuA(mA2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuA(i,i))*thdm.ylA(1,1))*v2/(thdm.mu(i)*thdm.ml(1));
-      res += fdA(mA2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydA(i,i))*thdm.ylA(1,1))*v2/(thdm.md(i)*thdm.ml(1));
-      res += flA(mA2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylA(i,i))*thdm.ylA(1,1))*v2/(thdm.ml(i)*thdm.ml(1));
+      res += over_mass(fuA(mA2, sqr(thdm.mu(i)), mw2, mz2)*std::real(std::conj(thdm.yuA(i,i))*thdm.ylA(1,1)), thdm.mu(i))*v2/thdm.ml(1);
+      res += over_mass(fdA(mA2, sqr(thdm.md(i)), mw2, mz2)*std::real(std::conj(thdm.ydA(i,i))*thdm.ylA(1,1)), thdm.md(i))*v2/thdm.ml(1);
+      res += over_mass(flA(mA2, sqr(thdm.ml(i)), mw2, mz2)*std::real(std::conj(thdm.ylA(i,i))*thdm.ylA(1,1)), thdm.ml(i))*v2/thdm.ml(1);
 
       // subtract hSM, using the same definition of the Yukawa
       // couplings as above, such that the SM limit is exact
-      res -= fuS(mhSM2, sqr(thdm.mu(i)), mw2, mz2)*thdm.yuhSM(i)*thdm.ylhSM(1)*v2/(thdm.mu(i)*thdm.ml(1));
-      res -= fdS(mhSM2, sqr(thdm.md(i)), mw2, mz2)*thdm.ydhSM(i)*thdm.ylhSM(1)*v2/(thdm.md(i)*thdm.ml(1));
-      res -= flS(mhSM2, sqr(thdm.ml(i)), mw2, mz2)*thdm.ylhSM(i)*thdm.ylhSM(1)*v2/(thdm.ml(i)*thdm.ml(1));
+      res -= over_mass(fuS(mhSM2, sqr(thdm.mu(i)), mw2, mz2)*thdm.yuhSM(i)*thdm.ylhSM(1), thdm.mu(i))*v2/thdm.ml(1);
+      res -= over_mass(fdS(mhSM2, sqr(thdm.md(i)), mw2, mz2)*thdm.ydhSM(i)*thdm.ylhSM(1), thdm.md(i))*v2/thdm.ml(1);
+      res -= over_mass(flS(mhSM2, sqr(thdm.ml(i)), mw2, mz2)*thdm.ylhSM(i)*thdm.ylhSM(1), thdm.ml(i))*v2/thdm.ml(1);
    }
 
    return pref*res;

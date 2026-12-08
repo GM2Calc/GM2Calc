@@ -159,7 +159,9 @@ private:
    Eigen::Matrix<double,3,3> Ae{Eigen::Matrix<double,3,3>::Zero()}; ///< trilinear couplings
 
    void check_input() const;
+   void check_pole_masses() const;
    void check_problems() const;
+   void check_soft_masses() const;
    void calculate_mb_DRbar_MZ();
    void convert_gauge_couplings();
    void convert_yukawa_couplings_treelevel();
