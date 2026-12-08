@@ -122,6 +122,19 @@ test_unrecognized_option() {
     expect_output 1 "Unrecognized command line option" ${GM2CALC} --unknown-option
 }
 
+# only one input file may be given
+test_multiple_input_files() {
+    printf "%s" "test_multiple_input_files"
+    expect_output 1 "Only one input file may be given" \
+        ${GM2CALC} "--slha-input-file=$1" "--thdm-input-file=$2"
+}
+
+# options are processed in order: --help takes effect immediately
+test_help_before_invalid_option() {
+    printf "%s" "test_help_before_invalid_option"
+    expect_output 0 "Usage:" ${GM2CALC} --help --unknown-option
+}
+
 test_input_from_file() {
     printf "%s" "test_input_from_file $1"
     expect_output 0 "" ${GM2CALC} "--$1-input-file=$2"
@@ -284,6 +297,8 @@ test_spheno_output "gm2calc" "${BASEDIR}/../input/example.gm2"
 test_spheno_output "slha" "${BASEDIR}/../input/example.slha"
 test_spheno_output "thdm" "${BASEDIR}/../input/example.thdm"
 test_unrecognized_option
+test_multiple_input_files "${BASEDIR}/../input/example.slha" "${BASEDIR}/../input/example.thdm"
+test_help_before_invalid_option
 test_input_from_file "gm2calc" "${BASEDIR}/../input/example.gm2"
 test_input_from_file "slha" "${BASEDIR}/../input/example.slha"
 test_input_from_file "thdm" "${BASEDIR}/../input/example.thdm"

@@ -46,6 +46,7 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -59,10 +60,20 @@ using gm2calc::Config_options;
 /// input format, chosen on the command line
 enum class Input_type { SLHA, GM2Calc, THDM };
 
+/// what the program should do, according to the command line
+enum class Cmd_line_action { Run, Print_help, Print_version };
+
 /// command line options
 struct Cmd_line_options {
+   Cmd_line_action action{Cmd_line_action::Run}; ///< what to do
    std::string input_source;            ///< file name or `-' for stdin
    Input_type input_type{Input_type::SLHA}; ///< input format
+};
+
+/// error in the command line options
+class Cmd_line_error : public std::runtime_error {
+public:
+   using std::runtime_error::runtime_error;
 };
 
 bool starts_with(const std::string& str, const std::string& prefix)
@@ -84,13 +95,16 @@ void print_usage(const char* program_name)
 }
 
 /**
- * Parses the command line options.  Exits the program for --help and
- * --version, for unknown options and if no input source is given.
+ * Parses the command line options.  The options are processed in
+ * order: --help and --version take effect immediately, i.e. the
+ * remaining options are ignored.
  *
  * @param argc number of command line arguments
  * @param argv array of command line arguments
  *
  * @return command line options
+ * @throw Cmd_line_error for an unknown option, if more than one input
+ * file is given or if no input source is given
  */
 Cmd_line_options get_cmd_line_options(int argc, const char* argv[])
 {
@@ -104,6 +118,7 @@ Cmd_line_options get_cmd_line_options(int argc, const char* argv[])
    };
 
    Cmd_line_options options;
+   bool have_input_file = false;
 
    for (int i = 1; i < argc; ++i) {
       const std::string option(argv[i]);
@@ -112,8 +127,12 @@ Cmd_line_options get_cmd_line_options(int argc, const char* argv[])
       for (const auto& ifo: input_file_options) {
          const std::string prefix(ifo.prefix);
          if (starts_with(option, prefix)) {
+            if (have_input_file) {
+               throw Cmd_line_error("Only one input file may be given: " + option);
+            }
             options.input_source = option.substr(prefix.length());
             options.input_type = ifo.input_type;
+            have_input_file = true;
             processed = true;
             break;
          }
@@ -124,26 +143,25 @@ Cmd_line_options get_cmd_line_options(int argc, const char* argv[])
       }
 
       if (option == "--help" || option == "-h") {
-         print_usage(argv[0]);
-         std::exit(EXIT_SUCCESS);
+         options.action = Cmd_line_action::Print_help;
+         return options;
       }
 
       if (option == "--version" || option == "-v") {
-         std::cout << GM2CALC_VERSION << '\n';
-         std::exit(EXIT_SUCCESS);
+         options.action = Cmd_line_action::Print_version;
+         return options;
       }
 
-      ERROR("Unrecognized command line option: " << option);
-      std::exit(EXIT_FAILURE);
+      throw Cmd_line_error("Unrecognized command line option: " + option);
    }
 
    if (options.input_source.empty()) {
-      ERROR(std::string("No input source given!\n") +
-            "Examples: \n" +
-            "   " + argv[0] + " --slha-input-file=<file>     # MSSM SLHA input\n"
-            "   " + argv[0] + " --gm2calc-input-file=<file>  # MSSM GM2Calc input\n"
-            "   " + argv[0] + " --thdm-input-file=<file>     # THDM input");
-      std::exit(EXIT_FAILURE);
+      throw Cmd_line_error(
+         std::string("No input source given!\n") +
+         "Examples: \n" +
+         "   " + argv[0] + " --slha-input-file=<file>     # MSSM SLHA input\n"
+         "   " + argv[0] + " --gm2calc-input-file=<file>  # MSSM GM2Calc input\n"
+         "   " + argv[0] + " --thdm-input-file=<file>     # THDM input");
    }
 
    return options;
@@ -681,7 +699,26 @@ void print_error(const gm2calc::Error& error, gm2calc::GM2_slha_io& slha_io,
 
 int main(int argc, const char* argv[])
 {
-   const Cmd_line_options cmd_line_options = get_cmd_line_options(argc, argv);
+   Cmd_line_options cmd_line_options;
+
+   try {
+      cmd_line_options = get_cmd_line_options(argc, argv);
+   } catch (const Cmd_line_error& error) {
+      ERROR(error.what());
+      return EXIT_FAILURE;
+   }
+
+   switch (cmd_line_options.action) {
+   case Cmd_line_action::Print_help:
+      print_usage(argv[0]);
+      return EXIT_SUCCESS;
+   case Cmd_line_action::Print_version:
+      std::cout << GM2CALC_VERSION << '\n';
+      return EXIT_SUCCESS;
+   case Cmd_line_action::Run:
+      break;
+   }
+
    const Input_type input_type = cmd_line_options.input_type;
 
    gm2calc::GM2_slha_io slha_io;
