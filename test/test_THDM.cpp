@@ -543,9 +543,20 @@ TEST_CASE("2HDMC-mA-scan-with-running")
                             + gm2calc::calculate_amu_2loop_fermionic(model);
       const auto amu2HDMC = p.at(1) + amu2LCharged - amu1LSM - amu2LSM;
 
-      // For larger mA the fact that proper RG running for the fermion
-      // masses is used in 2HDMC becomes more relevant.  So the test
-      // is less precise for larger mA
+      // The deviation stems from the different definitions of the
+      // running quark masses in the Yukawa couplings: GM2Calc uses
+      // mt(Q) from 1-loop QCD running at Q = mA, while the loop
+      // functions are evaluated with the pole mass.  For mA > 250
+      // the effect of the running (difference between the results
+      // with and without running) is around 1.55 times larger in
+      // GM2Calc than in 2HDMC.  This leads to a deviation that grows
+      // smoothly with mA, from 0.7% at mA = 100 to -3.3% at mA = 500.
+      // Without running couplings, both codes agree within 0.2% for
+      // mA > 300, see test 2HDMC-mA-scan-no-running.
+      //
+      // Note: The SM contribution is subtracted on both sides in the
+      // same way and cancels in the absolute deviation.  It only
+      // affects the denominator of the relative deviation.
       if (mA < 200) {
          CHECK_CLOSE(amuGM2Calc*1e13, amu2HDMC*1e13, 0.02);
       } else if (mA < 430) {
