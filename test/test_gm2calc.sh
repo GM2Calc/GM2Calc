@@ -204,11 +204,46 @@ test_thdm_massless_light_fermions() {
 # invalid input must yield an error with the expected message $6;
 # $1: input type, $2: input file, $3: sed command to modify the
 # input, $4: GM2CalcConfig entries, $5: description
+# runs GM2Calc with input file $2 (format $1), modified by the sed
+# script $3, with the GM2CalcConfig block replaced by the entries $4
+run_modified_input() {
+    sh -c "{ awk '/^[Bb]lock/ { skip = (\$2 == \"GM2CalcConfig\") } !skip' '$2' | sed '$3'
+             printf 'Block GM2CalcConfig\n$4'; } | ${GM2CALC} --$1-input-file=-"
+}
+
+# expects an error (exit code 1) for the modified input (see
+# run_modified_input), whose error message (Error: line or entry 4
+# of Block SPINFO) contains the keyword $6 as a whole word (case-insensitive extended regular expression, usually
+# the name of the invalid parameter), and that the generic "a_mu is
+# not finite" message does not appear, i.e. that the specific input
+# check has been triggered.  The full wording of the message is
+# deliberately not tested, so that it can be changed without
+# adapting this test.
 test_invalid_input() {
     printf "%s" "test_invalid_input $1 $5"
-    expect_output 1 "$6" \
-        sh -c "{ awk '/^[Bb]lock/ { skip = (\$2 == \"GM2CalcConfig\") } !skip' '$2' | sed '$3'
-                 printf 'Block GM2CalcConfig\n$4'; } | ${GM2CALC} --$1-input-file=-"
+    _out=$(run_modified_input "$1" "$2" "$3" "$4" 2>&1)
+    _status=$?
+    _msg=$(printf "%s\n" "${_out}" | awk '
+        /^[Bb]lock/ { spinfo = (toupper($2) == "SPINFO"); next }
+        spinfo && $1 == "4" { sub(/^ *4 +/, ""); print }
+        /^Error:/ { print }')
+    _nw='[^[:alnum:]_]'
+    if [ ${_status} -eq 1 ] \
+           && printf "%s" "${_msg}" | grep -qiE -- "(^|${_nw})$6(${_nw}|\$)" \
+           && ! printf "%s" "${_out}" | grep -q -- "not finite" ; then
+        printf "%s\n" " [OK]"
+        passes=$(expr $passes + 1)
+    else
+        printf "%s\n" " [FAIL] (exit code ${_status}, expected 1; keyword: $6; message: ${_msg})"
+        errors=$(expr $errors + 1)
+    fi
+}
+
+# expects the generic "a_mu is not finite" error for the modified
+# input (see run_modified_input)
+test_non_finite_amu() {
+    printf "%s" "test_non_finite_amu $1 $5"
+    expect_output 1 "a_mu is not finite" run_modified_input "$1" "$2" "$3" "$4"
 }
 
 # with force output a non-finite a_mu is printed together with a warning
@@ -264,31 +299,31 @@ test_warning_in_spinfo "${BASEDIR}/../input/example.slha"
 test_detailed_output_with_problems "${BASEDIR}/test_points/problems_funcs_Fa_Fb.in"
 test_thdm_massless_light_fermions "${BASEDIR}/../input/example.thdm"
 test_not_finite_force_output "${BASEDIR}/../input/example.gm2"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 0\\n" "missing msq(2,2), minimal output" "soft mass squared mq2\\(2,2\\) is zero"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 1\\n" "missing msq(2,2), minimal output with uncertainty" "soft mass squared mq2\\(2,2\\) is zero"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 1\\n" "missing msq(2,2), detailed output" "soft mass squared mq2\\(2,2\\) is zero"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *0  *8.66360379E+02/ 0 0/" " 0 4\\n" "Q = 0" "renormalization scale Q must be positive"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *2  *0.00729735/ 2 -1/" " 0 4\\n" "alpha(0) < 0" "alpha\\(0\\) must be positive"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *13  *0.1056583715/ 13 -1/" " 0 4\\n" "muon mass < 0" "Muon mass is negative"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *5  *4.18 / 5 0 /" " 0 4\\n" "mb(mb) = 0" "bottom quark mass mb\\(mb\\) must be positive"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *3  *0.1184/ 3 -1/" " 0 4\\n" "alpha_s < 0" "alpha_s\\(MZ\\) must not be negative"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *13  *225.076/ 13 1.0D+03/" " 0 4\\n" "Fortran exponent" "non-numeric input: 1.0D\\+03"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *4  *619.858/ 4 1e308/" " 0 4\\n" "overflow, GM2Calc output" "a_mu is not finite"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *4  *619.858/ 4 1e308/" " 0 1\\n" "overflow, detailed output" "a_mu is not finite"
-test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# mqL2(Q)/d" " 0 4\\n" "missing mqL2" "soft mass squared mq2\\(2,2\\) is zero"
-test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# chargino(1)/d" " 0 4\\n" "missing chargino(1) pole mass" "chargino pole mass MCha\\(1\\) is zero"
-test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *36  *1.50000000e+03 *# A0/ 36 0/" " 0 4\\n" "MA = 0" "CP-odd Higgs mass MA must be positive"
-test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 -1/" " 0 4\\n" "tan(beta) < 0" "tan\\(beta\\) is negative"
-test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 1/" " 0 4\\n" "tan(beta) = 1" "lightest tree-level CP-even Higgs boson mass is zero"
-test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *3  *10  /  3 1  /" " 0 4\\n" "tan(beta) = 1" "lightest tree-level CP-even Higgs boson mass is zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 4\\n" "MZ = 0, GM2Calc output" "MZ must be greater than zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 1\\n" "MZ = 0, detailed output" "MZ must be greater than zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 50/" " 0 4\\n" "MZ < MW" "MW must be less than MZ"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *1  *1.27934000E+02/ 1 0/" " 0 4\\n" "1/alpha_em = 0" "alpha_em\\(MZ\\) must be greater than zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *6  *1.73340000E+02/ 6 0/" " 0 4\\n" "mt = 0" "top quark mass must be greater than zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *5  *4.18000000E+00/ 5 0/" " 0 4\\n" "mb = 0" "bottom quark mass must be greater than zero"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *7  *1.77700000E+00/ 7 -1/" " 0 4\\n" "mtau < 0" "fermion masses must not be negative"
-test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *33  *125.09/ 33 0/" " 0 4\\n" "mh(SM) = 0" "SM Higgs boson mass must be greater than zero"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 0\\n" "missing msq(2,2), minimal output" "mq2\\(2,2\\)"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 0\\n 5 1\\n" "missing msq(2,2), minimal output with uncertainty" "mq2\\(2,2\\)"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "/# msq(2,2)/d" " 0 1\\n" "missing msq(2,2), detailed output" "mq2\\(2,2\\)"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *0  *8.66360379E+02/ 0 0/" " 0 4\\n" "Q = 0" "Q"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *2  *0.00729735/ 2 -1/" " 0 4\\n" "alpha(0) < 0" "alpha\\(0\\)"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *13  *0.1056583715/ 13 -1/" " 0 4\\n" "muon mass < 0" "muon"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *5  *4.18 / 5 0 /" " 0 4\\n" "mb(mb) = 0" "mb\\(mb\\)"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *3  *0.1184/ 3 -1/" " 0 4\\n" "alpha_s < 0" "alpha_s"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *13  *225.076/ 13 1.0D+03/" " 0 4\\n" "Fortran exponent" "1\\.0D\\+03"
+test_non_finite_amu "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *4  *619.858/ 4 1e308/" " 0 4\\n" "overflow, GM2Calc output"
+test_non_finite_amu "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *4  *619.858/ 4 1e308/" " 0 1\\n" "overflow, detailed output"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# mqL2(Q)/d" " 0 4\\n" "missing mqL2" "mq2\\(2,2\\)"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "/# chargino(1)/d" " 0 4\\n" "missing chargino(1) pole mass" "MCha\\(1\\)"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *36  *1.50000000e+03 *# A0/ 36 0/" " 0 4\\n" "MA = 0" "MA"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 -1/" " 0 4\\n" "tan(beta) < 0" "tan\\(beta\\)"
+test_invalid_input "slha" "${BASEDIR}/../input/example.slha" "s/^ *2  *3.93371545e+01/ 2 1/" " 0 4\\n" "tan(beta) = 1" "CP-even Higgs"
+test_invalid_input "gm2calc" "${BASEDIR}/../input/example.gm2" "s/^ *3  *10  /  3 1  /" " 0 4\\n" "tan(beta) = 1" "CP-even Higgs"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 4\\n" "MZ = 0, GM2Calc output" "MZ"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 0/" " 0 1\\n" "MZ = 0, detailed output" "MZ"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *4  *9.11876000E+01/ 4 50/" " 0 4\\n" "MZ < MW" "MW"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *1  *1.27934000E+02/ 1 0/" " 0 4\\n" "1/alpha_em = 0" "alpha_em"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *6  *1.73340000E+02/ 6 0/" " 0 4\\n" "mt = 0" "top"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *5  *4.18000000E+00/ 5 0/" " 0 4\\n" "mb = 0" "bottom"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *7  *1.77700000E+00/ 7 -1/" " 0 4\\n" "mtau < 0" "fermion"
+test_invalid_input "thdm" "${BASEDIR}/../input/example.thdm" "s/^ *33  *125.09/ 33 0/" " 0 4\\n" "mh(SM) = 0" "Higgs"
 
 count=$(expr $errors + $passes)
 

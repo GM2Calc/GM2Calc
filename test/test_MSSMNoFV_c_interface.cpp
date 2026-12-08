@@ -6,6 +6,7 @@
 #include "gm2calc/gm2_1loop.h"
 #include "gm2calc/gm2_2loop.h"
 #include "gm2calc/gm2_error.h"
+#include "gm2calc/gm2_error.hpp"
 #include "gm2calc/gm2_uncertainty.h"
 #include "gm2calc/MSSMNoFV_onshell.h"
 
@@ -517,26 +518,46 @@ TEST_CASE("problems_and_warnings")
 }
 
 
+/// returns the message of the exception thrown by the given function
+template <class F>
+std::string get_exception_message(F&& f)
+{
+   try {
+      f();
+   } catch (const gm2calc::Error& e) {
+      return e.what();
+   }
+   FAIL("no exception thrown");
+   return {};
+}
+
+
 TEST_CASE("error_message")
 {
    MSSMNoFV_onshell* model = gm2calc_mssmnofv_new();
    Cleanup_on_destruction cleanup(model);
 
    setup_gm2calc_scheme(model);
+   gm2calc::MSSMNoFV_onshell model2 = setup_gm2calc_scheme();
 
    // valid input: message is empty
    CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_NoError);
    CHECK(std::string(gm2calc_error_message()).empty());
 
-   // invalid input parameters
+   // invalid input parameters: C message == C++ exception message
    gm2calc_mssmnofv_set_scale(model, 0);
+   model2.set_scale(0);
    CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_InvalidInput);
-   CHECK(std::string(gm2calc_error_message()) == "renormalization scale Q must be positive");
+   CHECK(std::string(gm2calc_error_message()) ==
+         get_exception_message([&] { model2.calculate_masses(); }));
    gm2calc_mssmnofv_set_scale(model, 454.7);
+   model2.set_scale(454.7);
 
    gm2calc_mssmnofv_set_TB(model, 1);
+   model2.set_TB(1);
    CHECK(gm2calc_mssmnofv_calculate_masses(model) == gm2calc_InvalidInput);
-   CHECK(std::string(gm2calc_error_message()) == "lightest tree-level CP-even Higgs boson mass is zero (tan(beta) = 1)");
+   CHECK(std::string(gm2calc_error_message()) ==
+         get_exception_message([&] { model2.calculate_masses(); }));
    gm2calc_mssmnofv_set_TB(model, 10);
 
    // valid input: message is cleared again

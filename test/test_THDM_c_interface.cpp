@@ -5,6 +5,7 @@
 #include "gm2calc/gm2_1loop.h"
 #include "gm2calc/gm2_2loop.h"
 #include "gm2calc/gm2_error.h"
+#include "gm2calc/gm2_error.hpp"
 #include "gm2calc/gm2_uncertainty.h"
 #include "gm2calc/THDM.h"
 #include "gm2calc/SM.h"
@@ -348,17 +349,33 @@ TEST_CASE("error_str")
 }
 
 
+/// returns the message of the exception thrown by the given function
+template <class F>
+std::string get_exception_message(F&& f)
+{
+   try {
+      f();
+   } catch (const gm2calc::Error& e) {
+      return e.what();
+   }
+   FAIL("no exception thrown");
+   return {};
+}
+
+
 TEST_CASE("error_message")
 {
+   // C++ and C input parameters (C++ defaults are equal to C defaults)
+   gm2calc::SM sm;
    gm2calc_SM csm;
    gm2calc_sm_set_to_default(&csm);
 
+   gm2calc::thdm::Config config;
    gm2calc_THDM_config cconfig;
    gm2calc_thdm_config_set_to_default(&cconfig);
 
-   gm2calc_THDM_mass_basis mbasis;
-   std::memset(&mbasis, 0, sizeof(mbasis));
-   mbasis.yukawa_type = gm2calc_THDM_type_2;
+   gm2calc::thdm::Mass_basis mbasis;
+   mbasis.yukawa_type = gm2calc::thdm::Yukawa_type::type_2;
    mbasis.mh = 125;
    mbasis.mH = 400;
    mbasis.mA = 420;
@@ -367,46 +384,68 @@ TEST_CASE("error_message")
    mbasis.tan_beta = 3;
    mbasis.m122 = 40000;
 
-   gm2calc_THDM_gauge_basis gbasis;
-   std::memset(&gbasis, 0, sizeof(gbasis));
-   gbasis.yukawa_type = gm2calc_THDM_type_2;
-   gbasis.lambda[0] = 0.26;
-   gbasis.lambda[1] = 0.26;
-   gbasis.lambda[2] = 0.5;
+   gm2calc_THDM_mass_basis cmbasis;
+   std::memset(&cmbasis, 0, sizeof(cmbasis));
+   cmbasis.yukawa_type = gm2calc_THDM_type_2;
+   cmbasis.mh = mbasis.mh;
+   cmbasis.mH = mbasis.mH;
+   cmbasis.mA = mbasis.mA;
+   cmbasis.mHp = mbasis.mHp;
+   cmbasis.sin_beta_minus_alpha = mbasis.sin_beta_minus_alpha;
+   cmbasis.tan_beta = mbasis.tan_beta;
+   cmbasis.m122 = mbasis.m122;
+
+   gm2calc::thdm::Gauge_basis gbasis;
+   gbasis.yukawa_type = gm2calc::thdm::Yukawa_type::type_2;
+   gbasis.lambda << 0.26, 0.26, 0.5, 0, 0, 0, 0;
    gbasis.tan_beta = 3;
    gbasis.m122 = 40000;
+
+   gm2calc_THDM_gauge_basis cgbasis;
+   std::memset(&cgbasis, 0, sizeof(cgbasis));
+   cgbasis.yukawa_type = gm2calc_THDM_type_2;
+   for (int i = 0; i < 7; i++) {
+      cgbasis.lambda[i] = gbasis.lambda(i);
+   }
+   cgbasis.tan_beta = gbasis.tan_beta;
+   cgbasis.m122 = gbasis.m122;
 
    gm2calc_THDM* mc = nullptr;
 
    // null model pointer
-   CHECK(gm2calc_thdm_new_with_mass_basis(nullptr, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
-   CHECK(std::string(gm2calc_error_message()) == "model pointer is null");
+   CHECK(gm2calc_thdm_new_with_mass_basis(nullptr, &cmbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(!std::string(gm2calc_error_message()).empty());
 
    // valid input: message is cleared
-   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &cmbasis, &csm, &cconfig) == gm2calc_NoError);
    CHECK(std::string(gm2calc_error_message()).empty());
    gm2calc_thdm_free(mc);
 
-   // invalid input parameters
-   mbasis.tan_beta = -1;
-   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &mbasis, &csm, &cconfig) == gm2calc_InvalidInput);
-   CHECK(std::string(gm2calc_error_message()) == "tan(beta) must be greater than zero.");
-   mbasis.tan_beta = 3;
+   // invalid input parameters: C message == C++ exception message
+   mbasis.tan_beta = cmbasis.tan_beta = -1;
+   CHECK(gm2calc_thdm_new_with_mass_basis(&mc, &cmbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) ==
+         get_exception_message([&] { gm2calc::THDM(mbasis, sm, config); }));
+   mbasis.tan_beta = cmbasis.tan_beta = 3;
 
    // invalid SM input parameters
+   sm.set_mz(0);
    csm.mz = 0;
-   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_InvalidInput);
-   CHECK(std::string(gm2calc_error_message()) == "MZ must be greater than zero.");
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &cgbasis, &csm, &cconfig) == gm2calc_InvalidInput);
+   CHECK(std::string(gm2calc_error_message()) ==
+         get_exception_message([&] { gm2calc::THDM(gbasis, sm, config); }));
+   sm = gm2calc::SM();
    gm2calc_sm_set_to_default(&csm);
 
    // tachyons
-   gbasis.m122 = -40000;
-   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_PhysicalProblem);
-   CHECK(std::string(gm2calc_error_message()).find("tachyon") != std::string::npos);
-   gbasis.m122 = 40000;
+   gbasis.m122 = cgbasis.m122 = -40000;
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &cgbasis, &csm, &cconfig) == gm2calc_PhysicalProblem);
+   CHECK(std::string(gm2calc_error_message()) ==
+         get_exception_message([&] { gm2calc::THDM(gbasis, sm, config); }));
+   gbasis.m122 = cgbasis.m122 = 40000;
 
    // valid input: message is cleared again
-   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &gbasis, &csm, &cconfig) == gm2calc_NoError);
+   CHECK(gm2calc_thdm_new_with_gauge_basis(&mc, &cgbasis, &csm, &cconfig) == gm2calc_NoError);
    CHECK(std::string(gm2calc_error_message()).empty());
    gm2calc_thdm_free(mc);
 }
