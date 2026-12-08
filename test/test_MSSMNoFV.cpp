@@ -4,7 +4,11 @@
 #include "gm2calc/MSSMNoFV_onshell.hpp"
 #include "gm2calc/gm2_uncertainty.hpp"
 #include "gm2_linalg.hpp"
+#include <algorithm>
 #include <iostream>
+#include <sstream>
+#include <string>
+#include <utility>
 #include <Eigen/Core>
 
 
@@ -25,7 +29,8 @@ unsigned find_right_like_smuon(const Eigen::MatrixBase<Derived>& ZM)
    return (std::abs(ZM(0,0)) > std::abs(ZM(0,1))) ? 1 : 0;
 }
 
-gm2calc::MSSMNoFV_onshell setup_slha(double eps)
+/// returns model with SLHA-compatible DR-bar input parameters
+gm2calc::MSSMNoFV_onshell make_slha_input()
 {
    gm2calc::MSSMNoFV_onshell model;
    model.set_verbose_output(true);
@@ -77,6 +82,13 @@ gm2calc::MSSMNoFV_onshell setup_slha(double eps)
    model.set_Ae(1, 1, 0);                   // 1L
    model.set_Ae(2, 2, 0);                   // 2L
    model.set_scale(1000);                   // 2L
+
+   return model;
+}
+
+gm2calc::MSSMNoFV_onshell setup_slha(double eps)
+{
+   auto model = make_slha_input();
 
    // convert DR-bar parameters to on-shell
    model.convert_to_onshell(eps);
@@ -217,6 +229,102 @@ TEST_CASE("conversion_to_onshell")
    CHECK_CLOSE(model.get_MFm()  , model.get_physical().MFm    , 0.01);
    // model.get_MFtau() includes higher-order corrections from the tan(beta) resummation
    CHECK_CLOSE(model.get_MFtau(), model.get_physical().MFtau  , 0.1);
+}
+
+
+namespace {
+
+/// converts model to on-shell scheme and returns the verbose output
+std::string convert_to_onshell_with_log(gm2calc::MSSMNoFV_onshell& model, double eps)
+{
+   std::ostringstream log;
+   auto* const cerr_buf = std::cerr.rdbuf(log.rdbuf());
+   model.convert_to_onshell(eps);
+   std::cerr.rdbuf(cerr_buf);
+   return log.str();
+}
+
+/// returns the index of the right-like smuon and its pole mass
+std::pair<unsigned, double> right_like_smuon_pole(const gm2calc::MSSMNoFV_onshell& model)
+{
+   Eigen::Array<double,2,1> MSm_pole(model.get_physical().MSm);
+   std::sort(MSm_pole.data(), MSm_pole.data() + MSm_pole.size());
+   const unsigned right_index = find_right_like_smuon(model.get_ZM());
+   return {right_index, MSm_pole(right_index)};
+}
+
+} // anonymous namespace
+
+// For this parameter point there are two solutions for me2(1,1): one
+// where the right-like smuon has the lighter pole mass MSm(0) = 505
+// GeV and one where it has the heavier pole mass MSm(1) = 705 GeV.
+// (The left-like smuon mass is fixed by the muon sneutrino pole mass
+// and is around 525 GeV.)  The fixed-point iteration must find the
+// solution close to the initial guess me2(1,1) = 500^2 GeV^2, i.e. the
+// right-like smuon has the lighter pole mass.
+TEST_CASE("conversion_to_onshell_me2_two_solutions")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.set_TB(60);
+   model.get_physical().MSm(0) = 505;
+   model.get_physical().MSm(1) = 705;
+
+   const std::string log = convert_to_onshell_with_log(model, eps);
+
+   INFO(log);
+
+   CHECK(log.find("did not converge with FPI") == std::string::npos);
+   CHECK(log.find("with root finder") == std::string::npos);
+   CHECK(!model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().have_problem());
+
+   model.calculate_DRbar_masses();
+
+   const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
+
+   CHECK(right_index == 0);
+   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, 1e-7);
+   CHECK_CLOSE(std::sqrt(model.get_me2(1,1)), 503.9, 1e-3);
+}
+
+// For this parameter point the fixed-point iteration for me2(1,1)
+// does not converge, such that the root finding algorithm is used,
+// see MSSMNoFV_onshell::convert_me2().
+//
+// The left-like smuon mass is fixed by the muon sneutrino pole mass and
+// is around 525 GeV.  Due to the mixing, the right-like smuon cannot
+// reach the lighter pole mass MSm(0) = 525 GeV.  The only solution is
+// the one where the right-like smuon has the heavier pole mass
+// MSm(1) = 705 GeV, which is far away from the initial guess
+// me2(1,1) = 500^2 GeV^2.
+TEST_CASE("conversion_to_onshell_me2_root_finder")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.get_physical().MSm(0) = 525;
+   model.get_physical().MSm(1) = 705;
+
+   const std::string log = convert_to_onshell_with_log(model, eps);
+
+   INFO(log);
+
+   CHECK(log.find("did not converge with FPI") != std::string::npos);
+   CHECK(log.find("with root finder") != std::string::npos);
+   CHECK(log.find("did not converge with root finder") == std::string::npos);
+   CHECK(log.find("no root found") == std::string::npos);
+   CHECK(!model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().have_problem());
+
+   model.calculate_DRbar_masses();
+
+   const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
+
+   CHECK(right_index == 1);
+   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, 1e-7);
+   CHECK_CLOSE(model.get_MSvmL(), model.get_physical().MSvmL, eps);
 }
 
 

@@ -627,9 +627,14 @@ void MSSMNoFV_onshell::convert_me2(
    double precision_goal,
    unsigned max_iterations)
 {
+   const double me2_init = get_me2(1,1);
+
    double precision = convert_me2_fpi(precision_goal, max_iterations);
 
    if (precision > precision_goal) {
+      // start the root finder from the initial guess
+      set_me2(1,1,me2_init);
+      calculate_MSm();
       precision = convert_me2_root(precision_goal, max_iterations);
    }
 
@@ -644,6 +649,11 @@ void MSSMNoFV_onshell::convert_me2(
  * Determines soft-breaking right-handed smuon mass parameter from one
  * smuon pole mass.  The function uses a one-dimensional root-finding
  * algorithm.
+ *
+ * If there are several solutions, the one closest to the initial
+ * value of me2(1,1) is chosen.  Different solutions correspond to
+ * different assignments of the right-like smuon to one of the two
+ * smuon pole masses.
  *
  * @param precision_goal precision goal for the root finding algorithm
  * @param max_iterations maximum number of iterations
@@ -672,30 +682,92 @@ double MSSMNoFV_onshell::convert_me2_root_modify(
       MSSMNoFV_onshell model;
    };
 
-   boost::uintmax_t it = max_iterations;
+   Difference_MSm diff(*this);
+   boost::uintmax_t it = 0;
 
    // stopping criterion, given two brackets a, b
    auto Stop_crit = [precision_goal](double a, double b) -> bool {
       return gm2calc::is_equal(a,b,precision_goal);
    };
 
+   // Returns a root of diff in the interval [a,b] or NaN if the
+   // interval does not contain a root.  A sign change of diff can also
+   // be due to a jump of diff, if the right-like smuon changes from
+   // one mass eigenstate to the other.  In this case diff does not
+   // become small and NaN is returned.
+   auto find_root = [&] (double a, double fa, double b, double fb) -> double {
+      if (fa == 0) { return a; }
+      if (fb == 0) { return b; }
+      if ((fa < 0) == (fb < 0)) { return std::numeric_limits<double>::quiet_NaN(); }
+      try {
+         boost::uintmax_t n = max_iterations;
+         const std::pair<double,double> r = boost::math::tools::toms748_solve(
+            diff, a, b, fa, fb, Stop_crit, n);
+         it = std::max(it, n);
+         const double root = 0.5*(r.first + r.second);
+         if (std::abs(diff(root)) < 0.5*std::min(std::abs(fa), std::abs(fb))) {
+            return root;
+         }
+      } catch (const std::exception& e) {
+         if (verbose_output) {
+            VERBOSE("   DR-bar to on-shell conversion for mse failed with"
+                    " root finder: " << e.what());
+         }
+      }
+      return std::numeric_limits<double>::quiet_NaN();
+   };
+
    if (verbose_output) {
       VERBOSE("Converting mse(2,2) to on-shell scheme with root finder ...");
    }
 
-   // initial guess for the brackets of me2(1,1)
-   const double initial_bracket = sqr(1e3 * get_MSm().cwiseAbs().maxCoeff());
+   // Search for the root closest to the initial guess m0 = sqrt(me2(1,1))
+   // by bracketing the intervals m0*(1 +- 0.01*2^k), k = 0, 1, ...,
+   // in the range 0 <= sqrt(me2(1,1)) <= m_max.
+   const double m_max = 1e3 * get_MSm().cwiseAbs().maxCoeff();
+   const double m0 = get_me2(1,1) > 0
+      ? std::min(std::sqrt(get_me2(1,1)), m_max)
+      : get_physical().MSm.cwiseAbs().minCoeff();
+   const double x0 = sqr(m0);
+   const double f0 = diff(x0);
 
-   // find the root
-   try {
-      const std::pair<double,double> root = boost::math::tools::toms748_solve(
-         Difference_MSm(*this), 0., initial_bracket, Stop_crit, it);
-      set_me2(1, 1, 0.5*(root.first + root.second));
-   } catch (const std::exception& e) {
-      if (verbose_output) {
-         VERBOSE("   DR-bar to on-shell conversion for mse failed with"
-                 " root finder: " << e.what());
+   double root = f0 == 0 ? x0 : std::numeric_limits<double>::quiet_NaN();
+   double x_lo = x0, f_lo = f0, x_hi = x0, f_hi = f0;
+
+   // widen the brackets until a root is found or the whole range
+   // 0 <= sqrt(me2(1,1)) <= m_max has been searched
+   for (int k = 0; std::isnan(root) && (x_lo > 0 || x_hi < sqr(m_max)); ++k) {
+      const double d = std::ldexp(0.01, k); // 0.01*2^k
+
+      // search below the initial guess, if 0 has not been reached yet
+      if (x_lo > 0) {
+         const double x = sqr(std::max(m0*(1 - d), 0.0));
+         const double f = diff(x);
+         root = find_root(x, f, x_lo, f_lo);
+         x_lo = x;
+         f_lo = f;
       }
+
+      // search above the initial guess, if m_max has not been reached yet
+      if (x_hi < sqr(m_max)) {
+         const double x = sqr(std::min(m0*(1 + d), m_max));
+         const double f = diff(x);
+         const double r = find_root(x_hi, f_hi, x, f);
+         // prefer the root closer to the initial guess
+         if (std::isfinite(r) && (std::isnan(root) ||
+             std::abs(std::sqrt(r) - m0) < std::abs(std::sqrt(root) - m0))) {
+            root = r;
+         }
+         x_hi = x;
+         f_hi = f;
+      }
+   }
+
+   if (std::isfinite(root)) {
+      set_me2(1, 1, root);
+   } else if (verbose_output) {
+      VERBOSE("   DR-bar to on-shell conversion for mse failed with"
+              " root finder: no root found");
    }
 
    calculate_MSm();
@@ -767,9 +839,15 @@ double MSSMNoFV_onshell::convert_me2_fpi_modify(
    std::sort(MSm_pole_sorted.data(),
              MSm_pole_sorted.data() + MSm_pole_sorted.size());
 
-   Eigen::Array<double,2,1> MSm_goal(MSm_pole_sorted);
-
    int right_index = detail::find_right_like_smuon(get_ZM());
+
+   // Only the right-like smuon mass is fixed by its pole mass.  The
+   // left-like smuon mass is determined by ml2(1,1), i.e. by the muon
+   // sneutrino pole mass, and in general differs from the other smuon
+   // pole mass.  For this reason the current left-like smuon mass is
+   // used as goal for the left-like smuon.
+   Eigen::Array<double,2,1> MSm_goal(get_MSm());
+   MSm_goal(right_index) = MSm_pole_sorted(right_index);
 
    if (verbose_output) {
       VERBOSE("Converting mse(2,2) to on-shell scheme with FPI ...\n"
