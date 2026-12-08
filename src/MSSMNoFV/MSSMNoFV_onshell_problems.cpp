@@ -35,6 +35,7 @@ void MSSMNoFV_onshell_problems::clear_warnings()
    have_no_convergence_me2 = false;
    convergence_problem_Mu_MassB_MassWB.clear();
    convergence_problem_me2.clear();
+   unflag_inconsistent_smuon_pole_masses();
 }
 
 void MSSMNoFV_onshell_problems::clear()
@@ -78,6 +79,28 @@ void MSSMNoFV_onshell_problems::unflag_no_convergence_me2()
    convergence_problem_me2.clear();
 }
 
+/**
+ * Flags that the mass of the left-like smuon deviates significantly
+ * from the smuon pole mass, which is not used as input.
+ *
+ * @param MSm_left_ mass of the left-like smuon
+ * @param MSm_pole_other_ smuon pole mass not used as input
+ */
+void MSSMNoFV_onshell_problems::flag_inconsistent_smuon_pole_masses(
+   double MSm_left_, double MSm_pole_other_)
+{
+   have_inconsistent_smuon_pole_masses = true;
+   MSm_left = MSm_left_;
+   MSm_pole_other = MSm_pole_other_;
+}
+
+void MSSMNoFV_onshell_problems::unflag_inconsistent_smuon_pole_masses()
+{
+   have_inconsistent_smuon_pole_masses = false;
+   MSm_left = 0.0;
+   MSm_pole_other = 0.0;
+}
+
 bool MSSMNoFV_onshell_problems::have_tachyon() const
 {
    return !tachyons.empty();
@@ -90,7 +113,8 @@ bool MSSMNoFV_onshell_problems::have_problem() const
 
 bool MSSMNoFV_onshell_problems::have_warning() const
 {
-   return have_no_convergence_Mu_MassB_MassWB || have_no_convergence_me2;
+   return have_no_convergence_Mu_MassB_MassWB || have_no_convergence_me2
+      || have_inconsistent_smuon_pole_masses;
 }
 
 /// returns true if DR-bar to OS conversion for Mu, M1, M2 did not converge
@@ -103,6 +127,13 @@ bool MSSMNoFV_onshell_problems::no_Mu_MassB_MassWB_convergence() const
 bool MSSMNoFV_onshell_problems::no_me2_convergence() const
 {
    return have_no_convergence_me2;
+}
+
+/// returns true if the left-like smuon mass deviates significantly
+/// from the smuon pole mass, which is not used as input
+bool MSSMNoFV_onshell_problems::inconsistent_smuon_pole_masses() const
+{
+   return have_inconsistent_smuon_pole_masses;
 }
 
 /// returns information about convergence problem for Mu, M1, M2 iteration
@@ -165,6 +196,15 @@ void MSSMNoFV_onshell_problems::print_warnings(std::ostream& ostr) const
       ostr << " DR-bar to on-shell conversion for me2 failed"
               " (reached absolute accuracy: "
            << convergence_problem_me2.precision << " GeV)";
+   }
+
+   if (have_inconsistent_smuon_pole_masses) {
+      if (have_no_convergence_Mu_MassB_MassWB || have_no_convergence_me2) {
+         ostr << ',';
+      }
+      ostr << " mass of left-like smuon (" << MSm_left << " GeV) deviates"
+              " by more than 10% from the smuon pole mass "
+           << MSm_pole_other << " GeV";
    }
 }
 

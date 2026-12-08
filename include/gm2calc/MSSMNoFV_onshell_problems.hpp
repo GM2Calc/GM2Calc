@@ -47,11 +47,14 @@ public:
    void clear_warnings();     ///< delete all warnings
    void flag_no_convergence_Mu_MassB_MassWB(double, unsigned);
    void flag_no_convergence_me2(double, unsigned);
+   void flag_inconsistent_smuon_pole_masses(double, double);
    void flag_tachyon(const std::string&);
    void unflag_no_convergence_Mu_MassB_MassWB();
    void unflag_no_convergence_me2();
+   void unflag_inconsistent_smuon_pole_masses();
    bool no_Mu_MassB_MassWB_convergence() const;
    bool no_me2_convergence() const;
+   bool inconsistent_smuon_pole_masses() const;
    Convergence_problem get_Mu_MassB_MassWB_convergence_problem() const;
    Convergence_problem get_me2_convergence_problem() const;
    bool have_tachyon() const; ///< returns true if tachyon exists
@@ -66,6 +69,9 @@ public:
 private:
    bool have_no_convergence_Mu_MassB_MassWB{false};
    bool have_no_convergence_me2{false};
+   bool have_inconsistent_smuon_pole_masses{false};
+   double MSm_left{0.0};      ///< mass of left-like smuon (in GeV)
+   double MSm_pole_other{0.0}; ///< smuon pole mass not used as input (in GeV)
    std::vector<std::string> tachyons;
    Convergence_problem convergence_problem_Mu_MassB_MassWB;
    Convergence_problem convergence_problem_me2;

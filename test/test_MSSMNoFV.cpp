@@ -258,10 +258,10 @@ std::pair<unsigned, double> right_like_smuon_pole(const gm2calc::MSSMNoFV_onshel
 // For this parameter point there are two solutions for me2(1,1): one
 // where the right-like smuon has the lighter pole mass MSm(0) = 505
 // GeV and one where it has the heavier pole mass MSm(1) = 705 GeV.
-// (The left-like smuon mass is fixed by the muon sneutrino pole mass
-// and is around 525 GeV.)  The fixed-point iteration must find the
-// solution close to the initial guess me2(1,1) = 500^2 GeV^2, i.e. the
-// right-like smuon has the lighter pole mass.
+// The left-like smuon mass is fixed by the muon sneutrino pole mass and
+// is around 525 GeV.  It is closer to 505 GeV (deviation 4%) than to
+// 705 GeV, such that the right-like smuon must have the heavier pole
+// mass.
 TEST_CASE("conversion_to_onshell_me2_two_solutions")
 {
    const double eps = 1e-8;
@@ -275,31 +275,58 @@ TEST_CASE("conversion_to_onshell_me2_two_solutions")
 
    INFO(log);
 
-   CHECK(log.find("did not converge with FPI") == std::string::npos);
-   CHECK(log.find("with root finder") == std::string::npos);
-   CHECK(!model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().have_warning());
    CHECK(!model.get_problems().have_problem());
 
    model.calculate_DRbar_masses();
 
    const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
 
-   CHECK(right_index == 0);
-   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, 1e-7);
-   CHECK_CLOSE(std::sqrt(model.get_me2(1,1)), 503.9, 1e-3);
+   CHECK(right_index == 1);
+   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, eps);
+   CHECK_CLOSE(model.get_MSm(1 - right_index), 525.0, 1e-3);
+   CHECK_CLOSE(std::sqrt(model.get_me2(1,1)), 703.64, 1e-4);
 }
 
-// For this parameter point the fixed-point iteration for me2(1,1)
-// does not converge, such that the root finding algorithm is used,
-// see MSSMNoFV_onshell::convert_me2().
-//
+// For this parameter point there are two solutions for me2(1,1).  The
+// left-like smuon mass (around 525 GeV) is 3% above the lighter smuon
+// pole mass, such that the right-like smuon must have the heavier pole
+// mass 600 GeV.  The result must not depend on the initial guess for
+// me2(1,1).
+TEST_CASE("conversion_to_onshell_me2_independent_of_initial_guess")
+{
+   const double eps = 1e-8;
+
+   for (const double me_init: {300.0, 500.0, 600.0, 1000.0}) {
+      auto model = make_slha_input();
+      model.set_me2(me_init*me_init*Eigen::Matrix<double,3,3>::Identity());
+      model.get_physical().MSm(0) = 509.3;
+      model.get_physical().MSm(1) = 600;
+
+      const std::string log = convert_to_onshell_with_log(model, eps);
+
+      INFO("initial sqrt(me2(1,1)) = " << me_init << "\n" << log);
+
+      CHECK(!model.get_problems().have_warning());
+      CHECK(!model.get_problems().have_problem());
+
+      model.calculate_DRbar_masses();
+
+      const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
+
+      CHECK(right_index == 1);
+      CHECK_CLOSE(model.get_MSm(right_index), 600.0, eps);
+      CHECK_CLOSE(std::sqrt(model.get_me2(1,1)), 598.40, 1e-4);
+   }
+}
+
+// For this parameter point there is only one solution for me2(1,1):
 // The left-like smuon mass is fixed by the muon sneutrino pole mass and
 // is around 525 GeV.  Due to the mixing, the right-like smuon cannot
-// reach the lighter pole mass MSm(0) = 525 GeV.  The only solution is
+// have the lighter pole mass MSm(0) = 525 GeV.  The only solution is
 // the one where the right-like smuon has the heavier pole mass
-// MSm(1) = 705 GeV, which is far away from the initial guess
-// me2(1,1) = 500^2 GeV^2.
-TEST_CASE("conversion_to_onshell_me2_root_finder")
+// MSm(1) = 705 GeV.
+TEST_CASE("conversion_to_onshell_me2_single_solution")
 {
    const double eps = 1e-8;
 
@@ -311,11 +338,7 @@ TEST_CASE("conversion_to_onshell_me2_root_finder")
 
    INFO(log);
 
-   CHECK(log.find("did not converge with FPI") != std::string::npos);
-   CHECK(log.find("with root finder") != std::string::npos);
-   CHECK(log.find("did not converge with root finder") == std::string::npos);
-   CHECK(log.find("no root found") == std::string::npos);
-   CHECK(!model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().have_warning());
    CHECK(!model.get_problems().have_problem());
 
    model.calculate_DRbar_masses();
@@ -323,10 +346,61 @@ TEST_CASE("conversion_to_onshell_me2_root_finder")
    const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
 
    CHECK(right_index == 1);
-   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, 1e-7);
+   CHECK_CLOSE(model.get_MSm(right_index), MSm_pole, eps);
    CHECK_CLOSE(model.get_MSvmL(), model.get_physical().MSvmL, eps);
 }
 
+// For this parameter point the left-like smuon mass (around 525 GeV)
+// deviates by more than 10% from both smuon pole masses 450 GeV and 705
+// GeV.  The solution with the smaller deviation (right-like smuon with
+// mass 705 GeV) must be chosen and a warning must be flagged.
+TEST_CASE("conversion_to_onshell_me2_inconsistent_smuon_pole_masses")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.get_physical().MSm(0) = 450;
+   model.get_physical().MSm(1) = 705;
+
+   const std::string log = convert_to_onshell_with_log(model, eps);
+
+   INFO(log);
+
+   CHECK(model.get_problems().inconsistent_smuon_pole_masses());
+   CHECK(!model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().have_problem());
+   CHECK(model.get_problems().get_warnings().find("deviates by more than 10% from the smuon pole mass 450 GeV") != std::string::npos);
+
+   model.calculate_DRbar_masses();
+
+   const auto [right_index, MSm_pole] = right_like_smuon_pole(model);
+
+   CHECK(right_index == 1);
+   CHECK_CLOSE(model.get_MSm(right_index), 705.0, eps);
+}
+
+// For this parameter point the smuon mixing is so large (mu*tan(beta)
+// = 80 TeV) that the smuon masses differ by at least around 17 GeV.
+// The smuon pole masses 520 GeV and 525 GeV can therefore not be
+// reproduced and a warning must be flagged.
+TEST_CASE("conversion_to_onshell_me2_no_solution")
+{
+   const double eps = 1e-8;
+
+   auto model = make_slha_input();
+   model.set_Mu(2000);
+   model.get_physical().MCha(1) = 2000;
+   model.get_physical().MSm(0) = 520;
+   model.get_physical().MSm(1) = 525;
+
+   const std::string log = convert_to_onshell_with_log(model, eps);
+
+   INFO(log);
+
+   CHECK(model.get_problems().no_me2_convergence());
+   CHECK(!model.get_problems().inconsistent_smuon_pole_masses());
+   CHECK(!model.get_problems().no_Mu_MassB_MassWB_convergence());
+}
 
 // For this parameter point the muon Yukawa coupling depends strongly
 // on me2(1,1) via Delta_mu, and the smuon masses depend strongly on the

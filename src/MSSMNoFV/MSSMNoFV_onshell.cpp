@@ -34,7 +34,6 @@
 #include <sstream>
 #include <string>
 
-#include <boost/math/tools/roots.hpp>
 
 namespace gm2calc {
 
@@ -633,8 +632,7 @@ void MSSMNoFV_onshell::convert_me2_and_yukawa_couplings(
    bool converged = false;
 
    for (unsigned it = 0; it < max_iterations && !converged; ++it) {
-      calculate_MSm(); // with current values of ml2(1,1) and ym
-      convert_me2(precision_goal, max_iterations);
+      convert_me2();
       const double ym_old = get_Ye(1,1);
       convert_yukawa_couplings();
       converged = is_equal_rel(get_Ye(1,1), ym_old, precision_goal);
@@ -659,353 +657,107 @@ void MSSMNoFV_onshell::convert_me2_and_yukawa_couplings(
 }
 
 /**
- * Determines soft-breaking right-handed smuon mass parameter from one
- * smuon pole mass.
+ * Determines the soft-breaking right-handed smuon mass parameter
+ * me2(1,1) from the smuon pole masses.
  *
- * @param precision_goal precision goal of iteration
- * @param max_iterations maximum number of iterations
+ * The left-like smuon mass is fixed by ml2(1,1), i.e. by the muon
+ * sneutrino pole mass.  For this reason me2(1,1) is determined such
+ * that the right-like smuon has one of the two smuon pole masses.
+ * Since the elements \f$M_{LL}\f$ and \f$M_{LR}\f$ of the smuon mass
+ * matrix do not depend on me2(1,1), the condition that the mass
+ * matrix has the eigenvalue \f$p^2\f$,
+ * \f[
+ *    (M_{LL} - p^2) (M_{RR} - p^2) = |M_{LR}|^2 ,
+ * \f]
+ * can be solved for \f$M_{RR}\f$, which depends linearly on
+ * me2(1,1).  There are at most two solutions:
+ *
+ *  - The right-like smuon is the lighter smuon and has the lighter
+ *    pole mass \f$p\f$.  This requires \f$M_{LL} - p^2 > |M_{LR}|\f$.
+ *  - The right-like smuon is the heavier smuon and has the heavier
+ *    pole mass \f$p\f$.  This requires \f$p^2 - M_{LL} > |M_{LR}|\f$.
+ *
+ * If both solutions exist, the one is chosen where the mass of the
+ * left-like smuon is closest to the other smuon pole mass.  If this
+ * mass deviates from the other smuon pole mass by more than 10%, a
+ * warning is flagged.  If no solution exists, me2(1,1) is not changed
+ * and a warning is flagged.
  */
-void MSSMNoFV_onshell::convert_me2(
-   double precision_goal,
-   unsigned max_iterations)
+void MSSMNoFV_onshell::convert_me2()
 {
-   const double me2_init = get_me2(1,1);
+   // maximum relative deviation of the left-like smuon mass from the
+   // other smuon pole mass
+   const double max_deviation = 0.1;
 
-   double precision = convert_me2_fpi(precision_goal, max_iterations);
+   Eigen::Array<double,2,1> MSm_pole(get_physical().MSm);
+   std::sort(MSm_pole.data(), MSm_pole.data() + MSm_pole.size());
 
-   if (precision > precision_goal) {
-      // start the root finder from the initial guess
-      set_me2(1,1,me2_init);
-      calculate_MSm();
-      precision = convert_me2_root(precision_goal, max_iterations);
-   }
-
-   if (precision > precision_goal) {
-      get_problems().flag_no_convergence_me2(precision, max_iterations);
-   } else {
-      get_problems().unflag_no_convergence_me2();
-   }
-}
-
-/**
- * Determines soft-breaking right-handed smuon mass parameter from one
- * smuon pole mass.  The function uses a one-dimensional root-finding
- * algorithm.
- *
- * If there are several solutions, the one closest to the initial
- * value of me2(1,1) is chosen.  Different solutions correspond to
- * different assignments of the right-like smuon to one of the two
- * smuon pole masses.
- *
- * @param precision_goal precision goal for the root finding algorithm
- * @param max_iterations maximum number of iterations
- * @return achieved precision
- */
-double MSSMNoFV_onshell::convert_me2_root_modify(
-   double precision_goal,
-   unsigned max_iterations)
-{
-   class Difference_MSm {
-   public:
-      explicit Difference_MSm(const MSSMNoFV_onshell& model_)
-         : model(model_) {}
-
-      double operator()(double me211) {
-         model.set_me2(1,1,me211);
-         model.calculate_MSm();
-
-         Eigen::Array<double,2,1> MSm_pole(model.get_physical().MSm);
-         std::sort(MSm_pole.data(), MSm_pole.data() + MSm_pole.size());
-         const int right_index = detail::find_right_like_smuon(model.get_ZM());
-
-         return model.get_MSm(right_index) - MSm_pole(right_index);
-      }
-   private:
-      MSSMNoFV_onshell model;
-   };
-
-   Difference_MSm diff(*this);
-   boost::uintmax_t it = 0;
-
-   // stopping criterion, given two brackets a, b
-   auto Stop_crit = [precision_goal](double a, double b) -> bool {
-      return gm2calc::is_equal(a,b,precision_goal);
-   };
-
-   // Returns a root of diff in the interval [a,b] or NaN if the
-   // interval does not contain a root.  A sign change of diff can also
-   // be due to a jump of diff, if the right-like smuon changes from
-   // one mass eigenstate to the other.  In this case diff does not
-   // become small and NaN is returned.
-   auto find_root = [&] (double a, double fa, double b, double fb) -> double {
-      if (fa == 0) { return a; }
-      if (fb == 0) { return b; }
-      if ((fa < 0) == (fb < 0)) { return std::numeric_limits<double>::quiet_NaN(); }
-      try {
-         boost::uintmax_t n = max_iterations;
-         const std::pair<double,double> r = boost::math::tools::toms748_solve(
-            diff, a, b, fa, fb, Stop_crit, n);
-         it = std::max(it, n);
-         const double root = 0.5*(r.first + r.second);
-         if (std::abs(diff(root)) < 0.5*std::min(std::abs(fa), std::abs(fb))) {
-            return root;
-         }
-      } catch (const std::exception& e) {
-         if (verbose_output) {
-            VERBOSE("   DR-bar to on-shell conversion for mse failed with"
-                    " root finder: " << e.what());
-         }
-      }
-      return std::numeric_limits<double>::quiet_NaN();
-   };
+   const Eigen::Matrix<double,2,2> M(get_mass_matrix_Sm());
+   const double MLL = M(0,0);
+   const double MLR = std::abs(M(0,1));
+   const double cR = M(1,1) - get_me2(1,1); // M_RR = me2(1,1) + cR
 
    if (verbose_output) {
-      VERBOSE("Converting mse(2,2) to on-shell scheme with root finder ...");
+      VERBOSE("Converting mse(2,2) to on-shell scheme ...");
    }
 
-   // Search for the root closest to the initial guess m0 = sqrt(me2(1,1))
-   // by bracketing the intervals m0*(1 +- 0.01*2^k), k = 0, 1, ...,
-   // in the range 0 <= sqrt(me2(1,1)) <= m_max.
-   const double m_max = 1e3 * get_MSm().cwiseAbs().maxCoeff();
-   const double m0 = get_me2(1,1) > 0
-      ? std::min(std::sqrt(get_me2(1,1)), m_max)
-      : get_physical().MSm.cwiseAbs().minCoeff();
-   const double x0 = sqr(m0);
-   const double f0 = diff(x0);
+   bool found = false;
+   double me211 = 0, MSm_left = 0, MSm_pole_other = 0, deviation = 0;
 
-   double root = f0 == 0 ? x0 : std::numeric_limits<double>::quiet_NaN();
-   double x_lo = x0, f_lo = f0, x_hi = x0, f_hi = f0;
+   // i = index of the right-like smuon (0: lighter, 1: heavier)
+   for (int i = 0; i < 2; ++i) {
+      const double p2 = sqr(MSm_pole(i));
+      const double d = MLL - p2;
 
-   // widen the brackets until a root is found or the whole range
-   // 0 <= sqrt(me2(1,1)) <= m_max has been searched
-   for (int k = 0; std::isnan(root) && (x_lo > 0 || x_hi < sqr(m_max)); ++k) {
-      const double d = std::ldexp(0.01, k); // 0.01*2^k
-
-      // search below the initial guess, if 0 has not been reached yet
-      if (x_lo > 0) {
-         const double x = sqr(std::max(m0*(1 - d), 0.0));
-         const double f = diff(x);
-         root = find_root(x, f, x_lo, f_lo);
-         x_lo = x;
-         f_lo = f;
+      if ((i == 0 ? d : -d) <= MLR) {
+         continue; // no solution with this assignment
       }
 
-      // search above the initial guess, if m_max has not been reached yet
-      if (x_hi < sqr(m_max)) {
-         const double x = sqr(std::min(m0*(1 + d), m_max));
-         const double f = diff(x);
-         const double r = find_root(x_hi, f_hi, x, f);
-         // prefer the root closer to the initial guess
-         if (std::isfinite(r) && (std::isnan(root) ||
-             std::abs(std::sqrt(r) - m0) < std::abs(std::sqrt(root) - m0))) {
-            root = r;
-         }
-         x_hi = x;
-         f_hi = f;
+      const double MRR = p2 + sqr(MLR)/d;
+      const double left2 = MLL + MRR - p2; // other eigenvalue
+      const double left = std::sqrt(std::abs(left2));
+      const double other = MSm_pole(1 - i);
+      const double dev = left2 < 0
+         ? std::numeric_limits<double>::infinity()
+         : std::abs(left - other)/other;
+
+      if (verbose_output) {
+         VERBOSE("   Solution with right-like smuon mass " << MSm_pole(i)
+                 << " GeV: mse(2,2) = " << signed_abs_sqrt(MRR - cR)
+                 << " GeV, left-like smuon mass = " << left
+                 << " GeV, other smuon pole mass = " << other << " GeV");
+      }
+
+      if (!found || dev < deviation) {
+         found = true;
+         me211 = MRR - cR;
+         MSm_left = left;
+         MSm_pole_other = other;
+         deviation = dev;
       }
    }
 
-   if (std::isfinite(root)) {
-      set_me2(1, 1, root);
-   } else if (verbose_output) {
-      VERBOSE("   DR-bar to on-shell conversion for mse failed with"
-              " root finder: no root found");
+   get_problems().unflag_no_convergence_me2();
+   get_problems().unflag_inconsistent_smuon_pole_masses();
+
+   if (found) {
+      set_me2(1,1,me211);
+      if (deviation > max_deviation) {
+         get_problems().flag_inconsistent_smuon_pole_masses(MSm_left, MSm_pole_other);
+      }
    }
 
    calculate_MSm();
 
-   const double precision = std::abs(Difference_MSm(*this)(get_me2(1,1)));
-
-   if (verbose_output) {
-      if (it >= max_iterations) {
-         VERBOSE(
-            "   DR-bar to on-shell conversion for mse did not converge with"
-            " root finder (reached absolute accuracy: " << precision <<
-            " GeV, accuracy goal: " << precision_goal <<
-            ", max. iterations: " << max_iterations << ")");
-      }
-      VERBOSE("   Achieved absolute accuracy: " << precision << " GeV");
-   }
-
-   return precision;
-}
-
-/**
- * Determines soft-breaking right-handed smuon mass parameter from one
- * smuon pole mass.  The function uses a one-dimensional root-finding
- * algorithm.
- *
- * If a NaN appears during the FPI, the function resets the
- * soft-breaking right-handed smuon mass parameter to the initial
- * value and returns the maximum double.
- *
- * @param precision_goal precision goal for the root finding algorithm
- * @param max_iterations maximum number of iterations
- * @return achieved precision
- */
-double MSSMNoFV_onshell::convert_me2_root(
-   double precision_goal,
-   unsigned max_iterations)
-{
-   const double me2_save = get_me2(1,1);
-   const double precision = convert_me2_root_modify(precision_goal, max_iterations);
-
-   if (!std::isfinite(precision) ||
-       !std::isfinite(get_me2(1,1)) ||
-       !get_MSm().allFinite() ||
-       !get_ZM().allFinite()) {
-      // reset
-      set_me2(1,1,me2_save);
-      calculate_MSm();
-
-      return std::numeric_limits<double>::max();
-   }
-
-   return precision;
-}
-
-/**
- * Determines soft-breaking right-handed smuon mass parameter from one
- * smuon pole mass.  The function uses a fixed-point iteration.
- *
- * @param precision_goal precision goal of iteration
- * @param max_iterations maximum number of iterations
- * @return achieved precision
- */
-double MSSMNoFV_onshell::convert_me2_fpi_modify(
-   double precision_goal,
-   unsigned max_iterations)
-{
-   // sorted pole masses
-   Eigen::Array<double,2,1> MSm_pole_sorted(get_physical().MSm);
-   std::sort(MSm_pole_sorted.data(),
-             MSm_pole_sorted.data() + MSm_pole_sorted.size());
-
-   int right_index = detail::find_right_like_smuon(get_ZM());
-
-   // Only the right-like smuon mass is fixed by its pole mass.  The
-   // left-like smuon mass is determined by ml2(1,1), i.e. by the muon
-   // sneutrino pole mass, and in general differs from the other smuon
-   // pole mass.  For this reason the current left-like smuon mass is
-   // used as goal for the left-like smuon.
-   Eigen::Array<double,2,1> MSm_goal(get_MSm());
-   MSm_goal(right_index) = MSm_pole_sorted(right_index);
-
-   if (verbose_output) {
-      VERBOSE("Converting mse(2,2) to on-shell scheme with FPI ...\n"
-              "   Goal: MSm(" << right_index << ") = "
-              << MSm_goal(right_index));
-   }
-
-   auto calc_precision = [&MSm_goal, this] (unsigned idx) {
-      return std::abs(get_MSm(idx) - MSm_goal(idx));
-   };
-
-   double precision = calc_precision(right_index);
-   unsigned it = 0;
-
-   while (precision > precision_goal && it < max_iterations) {
-      const Eigen::Matrix<double,2,2> ZM(get_ZM()); // smuon mixing matrix
-      const Eigen::Matrix<double,2,2> M(
-         ZM.adjoint() * MSm_goal.square().matrix().asDiagonal() * ZM);
-
-      const double vd2 = sqr(get_vd());
-      const double vu2 = sqr(get_vu());
-      const double g12 = sqr(get_g1());
-      const double ymu2 = std::norm(Ye(1,1));
-
-      const double me211 = M(1,1)
-         - (0.5*ymu2*vd2 - 0.15*g12*vd2 + 0.15*g12*vu2);
-
-      if (std::isfinite(me211)) {
-         set_me2(1,1,me211);
-         calculate_MSm();
-      } else {
-         WARNING("mse2(2,2) is NaN");
-         break;
-      }
-
-      if (!std::isfinite(me211) || !get_MSm().allFinite() || !get_ZM().allFinite()) {
-         if (verbose_output) {
-            VERBOSE("   NaN appearing in DR-bar to on-shell conversion"
-                    " for mse with FPI:\n"
-                    "      mse2(2,2) = " << me211 <<
-                    ", MSm = " << pretty_print(get_MSm().transpose()) <<
-                    ", ZM = " << pretty_print(get_ZM()));
-         }
-         return std::numeric_limits<double>::max();
-      }
-
-      right_index = detail::find_right_like_smuon(get_ZM());
-
-      MSm_goal = get_MSm();
-      MSm_goal(right_index) = MSm_pole_sorted(right_index);
-
-      const double old_precision = precision;
-      precision = calc_precision(right_index);
-
-      if (precision >= old_precision) {
-         if (verbose_output) {
-            VERBOSE("   No improvement in last iteration step, stopping iteration ...");
-         }
-         break;
-      }
-
+   if (!found) {
+      const int right_index = detail::find_right_like_smuon(get_ZM());
+      const double precision = std::abs(get_MSm(right_index) - MSm_pole(right_index));
       if (verbose_output) {
-         VERBOSE("   Iteration " << it << ": mse(2,2) = "
-                 << signed_abs_sqrt(me211) << ", MSm(" << right_index
-                 << ") = " << get_MSm(right_index)
-                 << ", accuracy = " << precision);
+         VERBOSE("   No solution found for mse(2,2), keeping mse(2,2) = "
+                 << signed_abs_sqrt(get_me2(1,1)) << " GeV");
       }
-
-      it++;
+      get_problems().flag_no_convergence_me2(precision, 0);
    }
-
-   if (verbose_output) {
-      if (precision > precision_goal) {
-         VERBOSE(
-            "   DR-bar to on-shell conversion for mse did not converge with"
-            " FPI (reached absolute accuracy: " << precision <<
-            " GeV, accuracy goal: " << precision_goal <<
-            ", max. iterations: " << max_iterations << ")");
-      }
-      VERBOSE("   Achieved absolute accuracy: " << precision << " GeV");
-   }
-
-   return precision;
-}
-
-/**
- * Determines soft-breaking right-handed smuon mass parameter from one
- * smuon pole mass.  The function uses a fixed-point iteration.
- *
- * If a NaN appears during the FPI, the function resets the
- * soft-breaking right-handed smuon mass parameter to the initial
- * value and returns the maximum double.
- *
- * @param precision_goal precision goal of iteration
- * @param max_iterations maximum number of iterations
- * @return achieved precision
- */
-double MSSMNoFV_onshell::convert_me2_fpi(
-   double precision_goal,
-   unsigned max_iterations)
-{
-   const double me2_save = get_me2(1,1);
-   const double precision = convert_me2_fpi_modify(precision_goal, max_iterations);
-
-   if (!std::isfinite(precision) ||
-       !std::isfinite(get_me2(1,1)) ||
-       !get_MSm().allFinite() ||
-       !get_ZM().allFinite()) {
-      // reset
-      set_me2(1,1,me2_save);
-      calculate_MSm();
-
-      return std::numeric_limits<double>::max();
-   }
-
-   return precision;
 }
 
 std::ostream& operator<<(std::ostream& os, const MSSMNoFV_onshell& model)
