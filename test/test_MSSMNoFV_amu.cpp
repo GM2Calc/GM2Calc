@@ -16,6 +16,8 @@
 
 namespace {
 
+double sqr(double x) noexcept { return x*x; }
+
 struct Parameters {
    double M1{150}, M2{300}, mu{350};
    double ML{500}, ME{500}, MSQ{2000};
@@ -341,4 +343,84 @@ TEST_CASE("sign_symmetry")
       INFO("amu(mu) = " << amu << ", amu(-mu) = " << amu_flipped);
       CHECK(amu*amu_flipped < 0);
    }
+}
+
+
+// For heavy SUSY masses the photonic 2-loop contributions contain the
+// leading QED logarithm, see Degrassi, Giudice, arxiv:hep-ph/9803384,
+//
+//    amu2L(photonic) = amu1L(chi) * (-4 alpha/Pi log(M_SUSY/m_mu) + c)
+//                      + O(M_W^2/M_SUSY^2),
+//
+// where amu1L(chi) is the 1-loop chargino + neutralino contribution
+// and alpha = alpha(0).  When all SUSY masses and the renormalization
+// scale are scaled by a factor lambda, c is constant (up to
+// O(M_W^2/M_SUSY^2)) and the ratio R = amu2L(photonic)/amu1L(chi)
+// changes by -4 alpha/Pi log(lambda).
+TEST_CASE("2-loop_photonic_leading_log")
+{
+   const double pi = 3.141592653589793;
+
+   struct Masses { double M1, M2, mu, ML, ME; };
+
+   const Masses masses[] = {
+      { 200, 300, 400, 500, 600},
+      {-200, 300, 400, 500, 600},
+      { 600, 500,-400, 300, 200},
+   };
+
+   for (const auto& m: masses) {
+      double alpha = 0;
+
+      const auto ratio = [&] (double s) {
+         Parameters p;
+         p.M1 = s*m.M1; p.M2 = s*m.M2; p.mu = s*m.mu;
+         p.ML = s*m.ML; p.ME = s*m.ME;
+         p.MSQ = s*2000; p.MG = s*2000; p.MA = s*1500; p.Q = s*500;
+         const auto model = setup(p);
+         alpha = sqr(model.get_EL0())/(4*pi);
+         return (gm2calc::amu2LChipmPhotonic(model) + gm2calc::amu2LChi0Photonic(model))
+              / (gm2calc::amu1LChipm(model) + gm2calc::amu1LChi0(model));
+      };
+
+      const double s1 = 30, s2 = 100;
+      const double coeff = (ratio(s2) - ratio(s1))/std::log(s2/s1);
+
+      INFO("M1 = " << m.M1 << ", M2 = " << m.M2 << ", mu = " << m.mu
+           << ", ML = " << m.ML << ", ME = " << m.ME);
+
+      CHECK_CLOSE(coeff, -4*alpha/pi, 1e-4);
+   }
+}
+
+
+// For degenerate SUSY masses M1 = M2 = mu = ML = ME = M_SUSY >> M_W
+// the 1-loop contribution becomes, up to terms that are not
+// tan(beta)-enhanced (Moroi, arxiv:hep-ph/9512396; Stöckinger,
+// arxiv:hep-ph/0609168, Eq. (72))
+//
+//    amu1L = (5 g2^2 + gY^2)/(192 Pi^2) m_mu^2/M_SUSY^2 tan(beta)
+//
+// The terms that are not tan(beta)-enhanced are eliminated by
+// extrapolation from two values of tan(beta), assuming
+// amu1L/amu1L(Moroi) = r - c/tan(beta).
+TEST_CASE("1-loop_degenerate_limit")
+{
+   const double pi = 3.141592653589793;
+   const double M = 10000;
+
+   const auto ratio = [&] (double tb) {
+      Parameters p;
+      p.M1 = M; p.M2 = M; p.mu = M; p.ML = M; p.ME = M;
+      p.MSQ = 2*M; p.MG = 2*M; p.MA = M; p.Q = M; p.TB = tb;
+      const auto model = setup(p);
+      const double g1 = model.get_gY(), g2 = model.get_g2(), mm = model.get_MM();
+      const double amu_moroi = (5*sqr(g2) + sqr(g1))/(192*sqr(pi))*sqr(mm/M)*tb;
+      return gm2calc::calculate_amu_1loop_non_tan_beta_resummed(model)/amu_moroi;
+   };
+
+   const double tb1 = 20, tb2 = 80;
+   const double r = (tb2*ratio(tb2) - tb1*ratio(tb1))/(tb2 - tb1);
+
+   CHECK_CLOSE(r, 1.0, 1e-4);
 }

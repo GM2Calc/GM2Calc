@@ -576,3 +576,40 @@ TEST_CASE("test_Pade_window_boundaries")
       }
    }
 }
+
+
+// Asymptotic behaviour of the loop functions, which is independent of
+// the implementation:
+//
+// * Barr-Zee loop functions f_PS(z) and f_S(z), see e.g. Chang, Keung,
+//   Kao, Yuan, arxiv:hep-ph/9302263 and Cheung, Chou, Kong,
+//   arxiv:hep-ph/0103183:
+//
+//      z -> 0:   f_PS(z) = z (log(z)^2 + Pi^2/3) + O(z^2 log(z)^2)
+//                f_S(z)  = -z (log(z)^2 + 2 log(z) + 4 + Pi^2/3) + O(z^2 log(z)^2)
+//      z -> oo:  f_PS(z) = log(z) + 2 + O(log(z)/z)
+//                f_S(z)  = -2/3 log(z) - 13/9 + O(log(z)/z)
+//
+// * F2C(x) for x -> 0: F2C(x) = -3 log(x) - 9/2 + O(x log(x)), which
+//   yields the well-known 1-loop contribution of a light-scalar
+//   exchange (S = h, H) in the 2HDM, proportional to
+//   log(m_S^2/m_mu^2) - 7/6.
+TEST_CASE("asymptotic_limits")
+{
+   const double pi2 = 9.8696044010893586; // Pi^2
+
+   {
+      const double z = 1e-6;
+      const double lz = std::log(z);
+      CHECK_CLOSE(gm2calc::f_PS(z), z*(lz*lz + pi2/3), 1e-5);
+      CHECK_CLOSE(gm2calc::f_S(z), -z*(lz*lz + 2*lz + 4 + pi2/3), 1e-5);
+      CHECK_CLOSE(gm2calc::F2C(z), -3*lz - 4.5, 1e-5);
+   }
+
+   {
+      const double z = 1e6;
+      const double lz = std::log(z);
+      CHECK_CLOSE(gm2calc::f_PS(z), lz + 2, 1e-6);
+      CHECK_CLOSE(gm2calc::f_S(z), -2./3*lz - 13./9, 1e-6);
+   }
+}
