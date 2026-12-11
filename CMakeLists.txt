@@ -40,7 +40,13 @@ if(POLICY CMP0167)
 endif()
 
 find_package(Boost 1.37.0 REQUIRED)
-find_package(Eigen3 3.3 REQUIRED NO_MODULE)
+# require Eigen >= 3.3.  The version is checked separately, because the
+# version file of Eigen >= 5 accepts only the requested major.minor
+# version, and version ranges need CMake >= 3.19.
+find_package(Eigen3 REQUIRED NO_MODULE)
+if(Eigen3_VERSION VERSION_LESS 3.3)
+  message(FATAL_ERROR "Eigen >= 3.3 required, but found version ${Eigen3_VERSION}")
+endif()
 
 # conan's Eigen3 package defines Eigen3_INCLUDE_DIR instead of
 # EIGEN3_INCLUDE_DIR
