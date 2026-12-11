@@ -1,3 +1,11 @@
+GM2Calc-2.4.1 [December, 11 2026]
+=================================
+
+Changes
+-------
+
+ * Change (commits 4623aa9, 83d7345): Support Eigen 5.
+
 GM2Calc-2.4.0 [December, 09 2026]
 =================================
 
