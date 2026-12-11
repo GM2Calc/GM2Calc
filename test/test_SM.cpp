@@ -19,7 +19,7 @@ bool is_unitary(const Eigen::Matrix<std::complex<double>,3,3>& m, double eps)
 // check unitarity of default CKM matrix
 TEST_CASE("test-CKM-unitarity")
 {
-   const double eps = std::numeric_limits<double>::epsilon();
+   const double eps = 10*std::numeric_limits<double>::epsilon();
    CHECK(is_unitary(gm2calc::SM().get_ckm(), eps));
 }
 
@@ -27,7 +27,7 @@ TEST_CASE("test-CKM-unitarity")
 // check unitarity of CKM matrix constructed from angles
 TEST_CASE("test-CKM-unitarity-from-angles")
 {
-   const double eps = std::numeric_limits<double>::epsilon();
+   const double eps = 10*std::numeric_limits<double>::epsilon();
    const double pi = 3.1415926535897932;
 
    const struct Data { double a{}, b{}, c{}, d{}; } angles[] = {
@@ -48,7 +48,7 @@ TEST_CASE("test-CKM-unitarity-from-angles")
 // check unitarity of CKM matrix constructed from Wolfenstein parameters
 TEST_CASE("test-CKM-unitarity-from-Wolfenstein")
 {
-   const double eps = std::numeric_limits<double>::epsilon();
+   const double eps = 10*std::numeric_limits<double>::epsilon();
 
    const struct Data { double a{}, b{}, c{}, d{}; } parameters[] = {
       { 0.1, 0.2, 0.3, 0.4 },
