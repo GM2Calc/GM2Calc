@@ -1,5 +1,5 @@
 [requires]
-eigen/[>=3.3 <4.0]
+eigen/[>=3.3 <6]
 boost/[>=1.37.0 <=1.83.0]
 
 [options]
